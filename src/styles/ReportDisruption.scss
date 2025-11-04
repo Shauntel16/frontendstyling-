@@ -4,16 +4,20 @@
   padding: 40px;
   background: #f8fafc;
   min-height: 100vh;
+  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
 }
+
+$brand: #004E97; 
+$brand-dark: #004E97;
 
 .report-card {
   background: #ffffff;
   padding: 32px;
   border-radius: 16px;
-  box-shadow: 0 4px 16px rgba(59, 130, 246, 0.15);
+  box-shadow: 0 4px 16px rgba($brand, 0.15);
   width: 100%;
   max-width: 720px;
-  border-top: 6px solid #3b82f6;
+  border-top: 6px solid $brand;
 }
 
 /* Header */
@@ -31,7 +35,7 @@
   }
 
   svg {
-    color: #3b82f6;
+    color: $brand;
   }
 }
 
@@ -43,7 +47,7 @@
 
   .form-group {
     display: flex;
-    flex-direction: column; /* ✅ Makes dropdown go below label */
+    flex-direction: column;
     align-items: flex-start;
     gap: 8px;
   }
@@ -68,14 +72,14 @@
     transition: border-color 0.3s ease, box-shadow 0.3s ease;
 
     &:focus {
-      border-color: #3b82f6;
-      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+      border-color: $brand;
+      box-shadow: 0 0 0 3px rgba($brand, 0.2);
     }
   }
 
   select {
     appearance: none;
-    background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='%233b82f6' viewBox='0 0 24 24'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='%23004E97' viewBox='0 0 24 24'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: right 14px center;
     background-size: 16px;
@@ -88,7 +92,7 @@
   }
 
   .submit-btn {
- background: #3B82F6;
+    background: $brand;
     color: #ffffff;
     border: none;
     border-radius: 10px;
@@ -103,7 +107,7 @@
     gap: 8px;
 
     &:hover {
-      background: #2563eb;
+      background: $brand-dark;
       transform: translateY(-3px);
     }
   }
@@ -122,16 +126,16 @@
 
   .report-item {
     background: #eff6ff;
-    border-left: 5px solid #3b82f6;
+    border-left: 5px solid $brand;
     border-radius: 10px;
     padding: 16px;
     margin-bottom: 16px;
-    box-shadow: 0 2px 6px rgba(59, 130, 246, 0.1);
+    box-shadow: 0 2px 6px rgba($brand, 0.1);
 
     h4 {
       font-size: 16px;
       font-weight: 600;
-      color: #1e40af;
+      color: $brand;
       margin-bottom: 4px;
     }
 

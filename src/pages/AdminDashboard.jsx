@@ -1,5 +1,5 @@
 // src/pages/AdminDashboard.jsx
-import React, { useContext } from "react";
+import React, { useContext, useState, useEffect } from "react";
 import "../styles/AdminDashboard.scss";
 import { ReportContext } from "../context/ReportContext";
 import { Users, FileText, Bell, AlertTriangle } from "lucide-react";
@@ -8,6 +8,7 @@ import { useNavigate } from "react-router-dom";
 function AdminDashboard() {
   const { reports } = useContext(ReportContext);
   const navigate = useNavigate();
+  const [unreadCount, setUnreadCount] = useState(0);
 
   // 🧪 Mock stats (you can expand these later)
   const stats = [
@@ -33,6 +34,23 @@ function AdminDashboard() {
     },
   ];
 
+  // Load notifications from localStorage
+  useEffect(() => {
+    const loadNotifications = () => {
+      const stored = JSON.parse(localStorage.getItem("adminNotifications")) || [];
+      const unread = stored.filter((n) => !n.read).length;
+      setUnreadCount(unread);
+    };
+    loadNotifications();
+
+    // Sync with other tabs
+    const onStorage = (e) => {
+      if (e.key === "adminNotifications") loadNotifications();
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
+
   // 🧠 Mock recent activity (mixing real reports + static items)
   const recentActivity = reports
     .map((r) => ({
@@ -55,8 +73,14 @@ function AdminDashboard() {
 
   return (
     <div className="admin-container">
-      <div className="dashboard-content">
+      <div className="notification-icon" onClick={() => navigate("/admin/notifications")}>
+        <Bell size={24} />
+        {unreadCount > 0 && <span className="notification-badge">{unreadCount}</span>}
+      </div>
+      <div className="dashboard-header">
         <h1 className="dashboard-title">Admin Dashboard</h1>
+      </div>
+      <div className="dashboard-content">
         <p className="welcome-text">Welcome back! Here's the latest overview.</p>
 
         {/* 📊 Stats Section */}
@@ -89,6 +113,9 @@ function AdminDashboard() {
             </button>
             <button onClick={() => navigate("/admin/disruption")}>
               View Disruption Reports
+            </button>
+            <button onClick={() => navigate("/admin/generate-report")}>
+              Generate Report
             </button>
           </div>
         </div>

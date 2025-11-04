@@ -1,5 +1,3 @@
-// src/styles/StudentAssistantHours.scss
-
 .student-assistant-hours-page {
   padding: 24px;
   max-width: 800px;
@@ -40,8 +38,8 @@
         
         &:focus {
           outline: none;
-          border-color: #3B82F6;
-          box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+          border-color: #004E97;
+          box-shadow: 0 0 0 2px rgba(0, 78, 151, 0.2);
         }
       }
     }
@@ -113,7 +111,7 @@
         .hours-value {
           font-size: 16px;
           font-weight: 600;
-          color: #3B82F6;
+          color: #004E97;
           text-align: right;
           flex: 1;
         }
@@ -133,7 +131,7 @@
       width: 40px;
       height: 40px;
       border: 4px solid #e5e7eb;
-      border-top: 4px solid #3B82F6;
+      border-top: 4px solid #004E97;
       border-radius: 50%;
       animation: spin 1s linear infinite;
       margin-bottom: 16px;

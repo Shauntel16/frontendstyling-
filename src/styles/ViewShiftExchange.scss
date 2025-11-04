@@ -68,8 +68,8 @@
           }
 
           &.approved {
-            background: #dbeafe;
-            color: #2563eb;
+            background: #d1e6f7; /* lighter version of #004E97 */
+            color: #004E97;
           }
         }
 
@@ -199,7 +199,7 @@
         }
 
         .assign-btn {
-         background: #3B82F6;
+          background: #004E97;
           color: white;
           border: none;
           padding: 6px 12px;
@@ -210,7 +210,7 @@
           transition: background 0.2s ease;
 
           &:hover {
-            background: #4f46e5;
+            background: #003b73;
           }
         }
       }
@@ -221,10 +221,9 @@
       gap: 12px;
       margin-top: 24px;
 
-      // Standard approve/reject buttons
       .approve-btn {
         flex: 1;
-    background: #3B82F6;
+        background: #004E97;
         color: white;
         border: none;
         padding: 12px;
@@ -235,7 +234,7 @@
         transition: background 0.2s ease;
 
         &:hover {
-          background: #2563eb;
+          background: #003b73;
         }
       }
 
@@ -256,7 +255,6 @@
         }
       }
 
-      // ✅ New: Close button for approved requests
       .close-modal-btn {
         width: 100%;
         background: #f3f4f6;

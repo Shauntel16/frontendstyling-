@@ -1,16 +1,13 @@
-// src/styles/StudentDashboard.scss
-
 .dashboard-container {
   display: flex;
   min-height: 100vh;
   background-color: #f9fafb;
-  
+
   .main-content {
     flex: 1;
     padding: 16px;
     max-width: 100%;
-    
-    /* Add top padding to align with sidebar header */
+
     @media (min-width: 768px) {
       padding: 16px 30px 16px 16px;
     }
@@ -23,18 +20,17 @@
   justify-content: space-between;
   align-items: center;
   margin-bottom: 12px;
-  
+
   h1 {
     font-size: 20px;
     font-weight: 700;
     color: #1f2937;
-    
-    /* Align with sidebar header */
+
     @media (min-width: 768px) {
       margin-top: 0;
     }
   }
-  
+
   .back-button {
     background: none;
     border: none;
@@ -42,34 +38,65 @@
     color: #1f2937;
     padding: 8px;
     border-radius: 8px;
-    
+
     &:hover {
       background-color: rgba(0, 0, 0, 0.05);
     }
   }
 }
 
-/* Welcome Section */
-.welcome-section {
+/* Welcome Section with Notification Bell */
+.welcome-section-with-bell {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
   background: white;
   border-radius: 12px;
   padding: 20px;
-  margin-bottom: 16px;
+  margin-bottom: 8px; /* slightly less than other cards */
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
-  
+
   h2 {
-    font-size: 18px;
+    font-size: 20px;
     font-weight: 700;
-    margin: 0 0 8px 0;
     color: #1f2937;
-  }
-  
-  p {
-    font-size: 14px;
-    color: #6b7280;
     margin: 0;
-    line-height: 1.5;
   }
+
+  .notification-bell-btn {
+    position: relative;
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: #1f2937;
+
+    &:hover {
+      opacity: 0.8;
+    }
+
+    .notif-badge {
+      position: absolute;
+      top: -5px;
+      right: -5px;
+      background: red;
+      color: white;
+      font-size: 10px;
+      font-weight: bold;
+      border-radius: 50%;
+      width: 18px;
+      height: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+  }
+}
+
+.welcome-section-with-bell + p {
+  font-size: 15px;
+  color: #6b7280;
+  margin: 8px 0 16px 0;
+  line-height: 1.6;
 }
 
 /* Section Card */
@@ -79,12 +106,12 @@
   padding: 20px;
   margin-bottom: 16px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
-  
+
   .section-header {
     display: flex;
     align-items: center;
     margin-bottom: 12px;
-    
+
     .section-icon {
       background: #f3f4f6;
       border-radius: 8px;
@@ -96,7 +123,7 @@
       margin-right: 12px;
       color: #1f2937;
     }
-    
+
     h3 {
       font-size: 16px;
       font-weight: 700;
@@ -104,66 +131,66 @@
       margin: 0;
     }
   }
-  
+
   .shift-details {
     .shift-date {
       font-size: 14px;
       color: #6b7280;
       margin: 0 0 4px 0;
     }
-    
+
     .shift-time {
       font-size: 20px;
       font-weight: 700;
       color: #1f2937;
       margin: 0 0 8px 0;
     }
-    
+
     .shift-status {
       display: inline-block;
       background: #e7f7ff;
-      color: #0ea5e9;
+      color: #004E97;
       padding: 4px 8px;
       border-radius: 12px;
       font-size: 12px;
       font-weight: 600;
       margin: 0 0 8px 0;
     }
-    
+
     .shift-location {
       font-size: 14px;
       color: #6b7280;
       margin: 0 0 16px 0;
     }
-    
+
     .view-schedule-btn {
       background: none;
       border: none;
-      color: #3b82f6;
+      color: #004E97;
       font-weight: 600;
       font-size: 14px;
       cursor: pointer;
       padding: 0;
-      
+
       &:hover {
         text-decoration: underline;
       }
     }
   }
-  
+
   .hours-summary {
     display: flex;
     justify-content: space-between;
-    
+
     .hours-item {
       text-align: center;
-      
+
       .hours-label {
         font-size: 12px;
         color: #6b7280;
         margin: 0 0 4px 0;
       }
-      
+
       .hours-value {
         font-size: 18px;
         font-weight: 700;
@@ -172,34 +199,34 @@
       }
     }
   }
-  
+
   .leave-summary {
     text-align: center;
-    
+
     .leave-days {
       font-size: 24px;
       font-weight: 700;
       color: #1f2937;
       margin: 0 0 4px 0;
     }
-    
+
     .leave-total {
       font-size: 14px;
       color: #6b7280;
       margin: 0;
     }
   }
-  
+
   .notifications-list {
     .notification-item {
       display: flex;
       padding: 12px 0;
       border-bottom: 1px solid #e5e7eb;
-      
+
       &:last-child {
         border-bottom: none;
       }
-      
+
       .notification-icon {
         background: #f3f4f6;
         border-radius: 8px;
@@ -211,24 +238,24 @@
         margin-right: 12px;
         color: #1f2937;
       }
-      
+
       .notification-content {
         flex: 1;
-        
+
         h4 {
           font-size: 14px;
           font-weight: 700;
           color: #1f2937;
           margin: 0 0 4px 0;
         }
-        
+
         p {
           font-size: 13px;
           color: #6b7280;
           margin: 0 0 4px 0;
           line-height: 1.5;
         }
-        
+
         .notification-time {
           font-size: 12px;
           color: #9ca3af;
@@ -236,21 +263,21 @@
       }
     }
   }
-  
+
   .reports-list {
     .report-item {
       padding: 12px 0;
       border-bottom: 1px solid #e5e7eb;
-      
+
       &:last-child {
         border-bottom: none;
       }
-      
+
       p {
         font-size: 13px;
         color: #6b7280;
         margin: 4px 0;
-        
+
         strong {
           color: #1f2937;
           font-weight: 600;
@@ -258,18 +285,18 @@
       }
     }
   }
-  
+
   .view-all-btn {
     background: none;
     border: none;
-    color:#3B82F6;;
+    color: #004E97;
     font-weight: 600;
     font-size: 14px;
     cursor: pointer;
     padding: 0;
     margin-top: 12px;
     text-align: left;
-    
+
     &:hover {
       text-decoration: underline;
     }
@@ -281,7 +308,7 @@
   display: flex;
   gap: 12px;
   margin-bottom: 16px;
-  
+
   .action-button {
     flex: 1;
     padding: 16px;
@@ -293,29 +320,29 @@
     align-items: center;
     justify-content: center;
     transition: all 0.2s ease;
-    
+
     svg {
       margin-bottom: 8px;
       color: white;
     }
-    
+
     span {
       font-size: 14px;
       font-weight: 600;
       color: white;
     }
-    
+
     &:hover {
       opacity: 0.9;
     }
   }
-  
+
   .primary {
-    background: #3b82f6;
+    background: #004E97;
   }
-  
+
   .secondary {
-  background: #3b82f6;
+    background: #004E97;
   }
 }
 
@@ -326,7 +353,7 @@
       padding: 16px 30px 16px 16px;
     }
   }
-  
+
   .dashboard-header {
     h1 {
       font-size: 20px;

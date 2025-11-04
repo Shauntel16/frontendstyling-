@@ -1,50 +1,41 @@
-// src/pages/StudentAssistantHours.jsx
+// src/pages/HoursWorked.jsx
 import React, { useState, useEffect } from "react";
 import "../styles/StudentAssistantHours.scss";
 
 function StudentAssistantHours() {
-  const [selectedMonth, setSelectedMonth] = useState(new Date().toISOString().substring(0, 7)); // Current month
+  const [selectedMonth, setSelectedMonth] = useState(
+    new Date().toISOString().substring(0, 7)
+  );
   const [hoursData, setHoursData] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
 
-  // Mock data for student assistant hours (in a real app, this would come from an API)
+  // Mock data for student assistant hours
   const mockHoursData = [
-    { id: 1, name: "Alice Johnson", hours: 156, avatar: "https://randomuser.me/api/portraits/women/44.jpg" },
-    { id: 2, name: "Bob Williams", hours: 182, avatar: "https://randomuser.me/api/portraits/men/32.jpg" },
-    { id: 3, name: "Charlie Brown", hours: 145, avatar: "https://randomuser.me/api/portraits/men/67.jpg" },
-    { id: 4, name: "Diana Prince", hours: 198, avatar: "https://randomuser.me/api/portraits/women/65.jpg" },
-    { id: 5, name: "Eve Adams", hours: 170, avatar: "https://randomuser.me/api/portraits/women/26.jpg" }
+    { id: 1, name: "Alice Johnson", hours: 15 },
+    { id: 2, name: "Bob Williams", hours: 18 },
+    { id: 3, name: "Charlie Brown", hours: 12 },
+    { id: 4, name: "Diana Prince", hours: 16 },
+    { id: 5, name: "Eve Adams", hours: 14 },
   ];
 
-  // Simulate loading data
   useEffect(() => {
     setLoading(true);
-    setError(null);
-    
-    // Simulate API call
+
     setTimeout(() => {
-      try {
-        setHoursData(mockHoursData);
-        setLoading(false);
-      } catch (err) {
-        setError("Failed to load student assistant hours data.");
-        setLoading(false);
-      }
+      setHoursData(mockHoursData);
+      setLoading(false);
     }, 800);
   }, [selectedMonth]);
 
-  // Format month for display
   const formatMonth = (monthStr) => {
-    const [year, month] = monthStr.split('-');
+    const [year, month] = monthStr.split("-");
     const monthNames = [
-      'January', 'February', 'March', 'April', 'May', 'June',
-      'July', 'August', 'September', 'October', 'November', 'December'
+      "January", "February", "March", "April", "May", "June",
+      "July", "August", "September", "October", "November", "December"
     ];
-    return `${monthNames[parseInt(month) - 1]} ${year}`;
+    return `${monthNames[parseInt(month, 10) - 1]} ${year}`;
   };
 
-  // Handle month change
   const handleMonthChange = (e) => {
     setSelectedMonth(e.target.value);
   };
@@ -63,26 +54,12 @@ function StudentAssistantHours() {
     );
   }
 
-  if (error) {
-    return (
-      <div className="student-assistant-hours-page">
-        <div className="page-header">
-          <h1>Student Assistant Hours</h1>
-        </div>
-        <div className="error-message">
-          <p>{error}</p>
-          <button onClick={() => window.location.reload()}>Retry</button>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="student-assistant-hours-page">
       {/* Header */}
       <div className="page-header">
         <h1>Student Assistant Hours</h1>
-        
+
         {/* Month Selector */}
         <div className="month-selector">
           <label htmlFor="month-select">Select Month:</label>
@@ -91,7 +68,6 @@ function StudentAssistantHours() {
             value={selectedMonth} 
             onChange={handleMonthChange}
           >
-            {/* Generate options for the last 12 months */}
             {[...Array(12)].map((_, i) => {
               const date = new Date();
               date.setMonth(date.getMonth() - i);
@@ -117,11 +93,7 @@ function StudentAssistantHours() {
           {hoursData.map((assistant) => (
             <div key={assistant.id} className="hours-item">
               <div className="assistant-info">
-                <img 
-                  src={assistant.avatar} 
-                  alt={assistant.name} 
-                  className="avatar"
-                />
+                <div className="avatar-empty"></div>
                 <span className="assistant-name">{assistant.name}</span>
               </div>
               <div className="hours-value">
@@ -136,3 +108,4 @@ function StudentAssistantHours() {
 }
 
 export default StudentAssistantHours;
+

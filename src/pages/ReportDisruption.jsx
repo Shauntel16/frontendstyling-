@@ -34,9 +34,27 @@ function ReportDisruption() {
       return;
     }
 
-    addReport(form); // ✅ Add report to context
+    // ✅ Add report to context
+    addReport(form);
 
-    alert("✅ Disruption report submitted successfully!");
+    // ✅ Send notification to students
+    const existingNotifications =
+      JSON.parse(localStorage.getItem("studentNotifications")) || [];
+    const newNotification = {
+      id: Date.now(),
+      title: "New Disruption Report",
+      message: `A new ${form.type} has been reported at ${form.location} on ${form.date}. Description: ${form.description}`,
+      timestamp: new Date().toLocaleString(),
+      read: false,
+    };
+    localStorage.setItem(
+      "studentNotifications",
+      JSON.stringify([newNotification, ...existingNotifications])
+    );
+
+    alert("✅ Disruption report submitted successfully! Students have been notified.");
+
+    // Reset form
     setForm({ date: "", location: "", type: "", description: "" });
   };
 
