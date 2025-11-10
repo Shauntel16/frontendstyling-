@@ -2,21 +2,15 @@
 import React, { useMemo, useRef, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "../styles/MySchedule.scss";
- // Keep using the same SCSS unless you rename it too
-
-const SAMPLE_SHIFTS = [
-  { id: 1, date: "2025-10-05", start: "14:00", end: "18:00", title: "Library", location: "Library" },
-  { id: 2, date: "2025-10-10", start: "09:00", end: "12:00", title: "Front Desk", location: "Admin Foyer" },
-  { id: 3, date: "2025-10-15", start: "08:00", end: "12:00", title: "Mathematics Tutorial", location: "Room 201" },
-  { id: 4, date: "2025-10-22", start: "13:00", end: "16:00", title: "Lab Assistant", location: "Lab 3" },
-  { id: 5, date: "2025-10-28", start: "10:00", end: "12:00", title: "Help Desk", location: "IT Hub" },
-];
+import api from "../utils/api";
 
 const pad = (n) => (n < 10 ? `0${n}` : `${n}`);
 const toISO = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
-function to12h(hhmm) {
-  const [h, m] = hhmm.split(":").map(Number);
+function to12h(dateString) {
+  const date = new Date(dateString);
+  const h = date.getHours();
+  const m = date.getMinutes();
   const suffix = h >= 12 ? "PM" : "AM";
   const h12 = ((h + 11) % 12) + 1;
   return `${h12}:${pad(m)} ${suffix}`;
@@ -26,48 +20,100 @@ const MySchedule = () => {
   const today = new Date();
   const [monthCursor, setMonthCursor] = useState(new Date(today.getFullYear(), today.getMonth(), 1));
   const [selectedISO, setSelectedISO] = useState(toISO(today));
+  const [shifts, setShifts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const navigate = useNavigate();
   const itemRefs = useRef({});
 
   const year = monthCursor.getFullYear();
-  const month = monthCursor.getMonth();
-  const monthStart = new Date(year, month, 1);
-  const monthEnd = new Date(year, month + 1, 0);
+  const month = monthCursor.getMonth() + 1; // 1-12 for API
+
+  // Fetch schedule data when month changes
+  useEffect(() => {
+    const fetchSchedule = async () => {
+      setLoading(true);
+      setError("");
+      try {
+        const response = await api.get("/schedules/my-schedule", {
+          params: { month, year },
+        });
+
+        if (response.data.success && response.data.data) {
+          // Transform backend shifts to frontend format
+          const transformedShifts = (response.data.data.shifts || []).map((shift) => {
+            const shiftDate = new Date(shift.shift_date);
+            const startTime = new Date(shift.start_time);
+            const endTime = new Date(shift.end_time);
+            
+            return {
+              id: shift.shift_id,
+              date: toISO(shiftDate),
+              start: `${pad(startTime.getHours())}:${pad(startTime.getMinutes())}`,
+              end: `${pad(endTime.getHours())}:${pad(endTime.getMinutes())}`,
+              startTime: shift.start_time,
+              endTime: shift.end_time,
+              location: shift.schedule?.location?.name || "Unknown Location",
+              shift_id: shift.shift_id,
+              is_holiday: shift.is_holiday,
+              is_library_closure: shift.is_library_closure,
+              attendance: shift.attendance,
+            };
+          });
+          
+          setShifts(transformedShifts);
+        } else {
+          setShifts([]);
+        }
+      } catch (err) {
+        console.error("Error fetching schedule:", err);
+        setError(err.response?.data?.message || "Failed to load schedule");
+        setShifts([]);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchSchedule();
+  }, [month, year]);
+
+  const monthStart = new Date(year, month - 1, 1);
+  const monthEnd = new Date(year, month, 0);
   const daysInMonth = monthEnd.getDate();
   const firstWeekday = monthStart.getDay();
 
   const gridDates = useMemo(() => {
     const cells = [];
     for (let i = 0; i < firstWeekday; i++) cells.push(null);
-    for (let d = 1; d <= daysInMonth; d++) cells.push(new Date(year, month, d));
+    for (let d = 1; d <= daysInMonth; d++) cells.push(new Date(year, month - 1, d));
     while (cells.length % 7 !== 0) cells.push(null);
     return cells;
   }, [firstWeekday, daysInMonth, year, month]);
 
   const eventsByDay = useMemo(() => {
     const map = new Map();
-    SAMPLE_SHIFTS.forEach((s) => {
+    shifts.forEach((s) => {
       if (!map.has(s.date)) map.set(s.date, []);
       map.get(s.date).push(s);
     });
     return map;
-  }, []);
+  }, [shifts]);
 
   const monthLabel = `${monthCursor.toLocaleString("default", { month: "long" })} ${year}`;
 
   const monthShifts = useMemo(
     () =>
-      SAMPLE_SHIFTS
+      shifts
         .filter((s) => {
           const [yy, mm] = s.date.split("-").map(Number);
-          return yy === year && mm === month + 1;
+          return yy === year && mm === month;
         })
         .sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start)),
-    [year, month]
+    [shifts, year, month]
   );
 
-  const goPrev = () => setMonthCursor(new Date(year, month - 1, 1));
-  const goNext = () => setMonthCursor(new Date(year, month + 1, 1));
+  const goPrev = () => setMonthCursor(new Date(year, month - 2, 1));
+  const goNext = () => setMonthCursor(new Date(year, month, 1));
 
   useEffect(() => {
     const el = itemRefs.current[selectedISO];
@@ -136,7 +182,11 @@ const MySchedule = () => {
           <div className="list-card" id="month-list">
             <h3>All Shifts This Month</h3>
 
-            {monthShifts.length === 0 ? (
+            {loading ? (
+              <div className="empty">Loading schedule...</div>
+            ) : error ? (
+              <div className="empty" style={{ color: "#e74c3c" }}>{error}</div>
+            ) : monthShifts.length === 0 ? (
               <div className="empty">No shifts scheduled this month.</div>
             ) : (
               <ul className="shift-list">
@@ -153,8 +203,11 @@ const MySchedule = () => {
                       })}
                     </div>
                     <div className="meta">
-                      <div className="time">🕑 {to12h(s.start)} — {to12h(s.end)}</div>
+                      <div className="time">🕑 {to12h(s.startTime)} — {to12h(s.endTime)}</div>
                       <div className="where">📍 {s.location}</div>
+                      {s.is_holiday && <div className="badge" style={{ color: "#f39c12" }}>Holiday</div>}
+                      {s.is_library_closure && <div className="badge" style={{ color: "#e74c3c" }}>Library Closed</div>}
+                      {s.attendance && <div className="badge" style={{ color: "#27ae60" }}>Attended</div>}
                     </div>
                   </li>
                 ))}

@@ -1,18 +1,20 @@
+@import 'theme';
+
 .login-page {
-  background: linear-gradient(120deg, #00264d, #004080);
+  background: $gradient-primary;
   min-height: 100vh;
   display: flex;
   justify-content: center;
   align-items: center;
-  padding: 40px 20px;
+  padding: $spacing-5xl $spacing-xl;
 
   .shadow-container {
-    background: #ffffff;
-    padding: 40px 30px;
-    border-radius: 16px;
+    background: $color-bg-default;
+    padding: $spacing-5xl $spacing-3xl;
+    border-radius: $radius-xl;
     max-width: 500px;
     width: 100%;
-    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.7);
+    box-shadow: $shadow-lg;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -20,7 +22,7 @@
 
   .header {
     text-align: center;
-    margin-bottom: 40px;
+    margin-bottom: $spacing-5xl;
 
     .university-logo {
       width: 200px;
@@ -31,69 +33,69 @@
     }
 
     .app-title {
-      font-size: 36px;
-      font-weight: 700;
-      color: #004E97; // Updated blue
+      font-size: $font-size-5xl;
+      font-weight: $font-weight-bold;
+      color: $color-primary-main;
       margin: 10px 0;
     }
 
     .tagline {
-      font-size: 18px;
-      color: #1e293b;
-      font-weight: 500;
+      font-size: $font-size-xl;
+      color: $color-gray-900;
+      font-weight: $font-weight-medium;
     }
   }
 
   .login-card {
     background: transparent;
-    border-radius: 12px;
+    border-radius: $radius-lg;
     padding: 0;
     width: 100%;
     max-width: 400px;
 
     .form-title {
-      font-size: 24px;
-      font-weight: 700;
-      color: #1e293b;
-      margin-bottom: 8px;
+      font-size: $font-size-3xl;
+      font-weight: $font-weight-bold;
+      color: $color-text-primary;
+      margin-bottom: $spacing-sm;
     }
 
     .form-subtitle {
-      font-size: 14px;
-      color: #6b7280;
-      margin-bottom: 24px;
+      font-size: $font-size-base;
+      color: $color-text-secondary;
+      margin-bottom: $spacing-2xl;
     }
 
     .input-group {
-      margin-bottom: 20px;
+      margin-bottom: $spacing-xl;
 
       label {
         display: block;
-        font-size: 14px;
-        color: #1e293b;
-        margin-bottom: 8px;
-        font-weight: 500;
+        font-size: $font-size-base;
+        color: $color-text-primary;
+        margin-bottom: $spacing-sm;
+        font-weight: $font-weight-medium;
       }
 
       .input-wrapper {
         display: flex;
         align-items: center;
-        background: #f1f5f9;
-        border-radius: 8px;
-        padding: 12px 16px;
-        gap: 10px;
-        border: 1px solid #cbd5e1;
+        background: $color-gray-100;
+        border-radius: $radius-md;
+        padding: $spacing-base $spacing-lg;
+        gap: $spacing-md;
+        border: 1px solid $color-border-dark;
         position: relative;
 
         /* 🔴 error state like your mock (Reset Password) */
         &.error {
-          border-color: #dc2626 !important;            /* red-600 */
+          border-color: $color-error-dark !important;
           box-shadow: 0 0 0 1px rgba(220, 38, 38, 0.15);
         }
 
         /* 🟢 optional success state (not used now but handy) */
         &.success {
-          border-color: #059669;
+          border-color: $color-success-dark;
           box-shadow: 0 0 0 1px rgba(5, 150, 105, 0.15);
         }
 
@@ -106,22 +108,22 @@
           background: transparent;
           border: none;
           outline: none;
-          font-size: 14px;
-          color: #1e293b;
+          font-size: $font-size-base;
+          color: $color-text-primary;
 
           &::placeholder {
-            color: #6b7280;
+            color: $color-text-secondary;
             opacity: 1;
           }
 
           &:disabled {
-            color: #9ca3af;
+            color: $color-text-disabled;
           }
         }
 
         .password-toggle-btn {
           position: absolute;
-          right: 16px;
+          right: $spacing-lg;
           background: none;
           border: none;
           cursor: pointer;
@@ -129,10 +131,10 @@
           display: flex;
           align-items: center;
           justify-content: center;
-          color: #6b7280;
+          color: $color-text-secondary;
 
           &:hover {
-            color: #1e293b;
+            color: $color-text-primary;
           }
 
           outline: none;
@@ -154,33 +156,33 @@
 
       .forgot-password-link {
         font-size: 0.95rem;
-        color: #004E97; /* theme blue */
+        color: $color-primary-main;
         text-decoration: none;
-        font-weight: 500;
+        font-weight: $font-weight-medium;
         line-height: 1.2;
-        transition: color 0.2s ease;
+        transition: color $transition-base;
 
         &:hover {
           text-decoration: underline;
-          color: #003b75; /* darker hover */
+          color: $color-primary-hover;
         }
       }
     }
 
     .sign-in-btn {
       width: 100%;
-      background: #004E97; // Updated blue
-      color: white;
+      background: $color-primary-main;
+      color: $color-text-inverse;
       border: none;
-      padding: 12px;
-      border-radius: 8px;
-      font-size: 16px;
-      font-weight: 600;
+      padding: $spacing-base;
+      border-radius: $radius-md;
+      font-size: $font-size-lg;
+      font-weight: $font-weight-semibold;
       cursor: pointer;
-      transition: background 0.2s ease;
+      transition: background $transition-base;
 
       &:hover {
-        background: #003a6b; // Slightly darker blue for hover
+        background: $color-primary-dark;
       }
 
       &:disabled {
@@ -194,16 +196,16 @@
 /* Responsive */
 @media (max-width: 480px) {
   .login-page {
-    padding: 20px;
+    padding: $spacing-xl;
 
     .shadow-container {
-      padding: 24px;
+      padding: $spacing-2xl;
     }
 
     .login-card {
       .input-group {
         .forgot-password-container {
-          margin-top: 8px; /* a touch more room on small screens */
+          margin-top: $spacing-sm;
         }
       }
     }
@@ -214,7 +216,7 @@
 .pwd-inline-error {
   display: block;
   margin-top: 6px;
-  color: #dc2626; /* red-600 */
+  color: $color-error-dark;
   font-size: 0.9rem;
 }
 
@@ -222,15 +224,15 @@
 .password-rules {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px 12px;
+  gap: 6px $spacing-base;
   margin: 10px 0 14px 0;
   font-size: 0.9rem;
-  font-weight: 500;
-  transition: color 0.3s ease;
+  font-weight: $font-weight-medium;
+  transition: color $transition-slow;
 
   span {
-    color: #9ca3af; /* neutral gray before validation */
-    transition: color 0.3s ease;
+    color: $color-text-tertiary;
+    transition: color $transition-slow;
   }
 }
 
@@ -241,16 +243,14 @@
   gap: 6px;
   background: transparent;
   border: none;
-  color: #004E97;
-  margin-bottom: 8px;
+  color: $color-primary-main;
+  margin-bottom: $spacing-sm;
   cursor: pointer;
-  font-weight: 500;
-  transition: color 0.2s ease;
+  font-weight: $font-weight-medium;
+  transition: color $transition-base;
 
   &:hover {
     text-decoration: underline;
-    color: #003b75;
+    color: $color-primary-hover;
   }
 }
-
-

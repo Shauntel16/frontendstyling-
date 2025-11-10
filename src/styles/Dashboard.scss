@@ -1,0 +1,555 @@
+@import 'theme';
+
+* {
+  box-sizing: border-box;
+}
+
+.dashboard {
+  display: flex;
+  min-height: 100vh;
+  background: $color-bg-default;
+}
+
+.sidebar {
+  width: $sidebar-width;
+  background: $color-bg-light;
+  color: $color-text-primary;
+  padding: $spacing-lg $spacing-base;
+  position: fixed;
+  height: 100vh;
+  overflow-y: auto;
+  border-right: 1px solid $color-border-default;
+}
+
+.sidebar h2 {
+  margin-bottom: $spacing-lg;
+  font-size: $font-size-lg;
+  font-weight: $font-weight-semibold;
+  color: $color-text-primary;
+  letter-spacing: -0.01em;
+}
+
+.user-info {
+  background: $color-bg-default;
+  padding: $spacing-base;
+  border-radius: $radius-base;
+  margin-bottom: $spacing-lg;
+  border: 1px solid $color-border-default;
+}
+
+.user-info p {
+  margin: 0.25rem 0;
+  color: $color-text-primary;
+}
+
+.user-email {
+  font-size: $font-size-sm;
+  color: $color-text-secondary;
+}
+
+.sidebar nav {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-md;
+}
+
+.sidebar nav button {
+  background: transparent;
+  color: $color-text-secondary;
+  border: none;
+  padding: 0.5625rem $spacing-base;
+  border-radius: $radius-sm;
+  cursor: pointer;
+  text-align: left;
+  transition: all $transition-fast;
+  font-size: $font-size-base;
+  font-weight: $font-weight-normal;
+  width: 100%;
+}
+
+.sidebar nav button:hover {
+  background: $color-bg-hover;
+  color: $color-text-primary;
+}
+
+.sidebar nav button.active {
+  background: $color-gray-400;
+  color: $color-text-primary;
+  font-weight: $font-weight-medium;
+}
+
+.logout-btn {
+  margin-top: $spacing-lg;
+  width: 100%;
+  background: $color-bg-default;
+  color: $color-error-main;
+  border: 1px solid $color-border-default;
+  padding: 0.625rem;
+  border-radius: $radius-sm;
+  cursor: pointer;
+  font-size: $font-size-base;
+  font-weight: $font-weight-medium;
+  transition: all $transition-fast;
+}
+
+.logout-btn:hover {
+  background: $color-error-bg;
+  border-color: $color-error-light;
+}
+
+.admin-operations-info {
+  margin-top: $spacing-xl;
+  padding: $spacing-base;
+  background: $color-bg-default;
+  border: 1px solid $color-border-default;
+  border-radius: $radius-base;
+}
+
+.admin-operations-info h4 {
+  margin: 0 0 0.75rem 0;
+  font-size: $font-size-sm;
+  color: $color-text-primary;
+  font-weight: $font-weight-semibold;
+}
+
+.admin-operations-info ul {
+  margin: 0;
+  padding-left: 1.25rem;
+  list-style-type: disc;
+}
+
+.admin-operations-info li {
+  font-size: $font-size-xs;
+  color: $color-text-secondary;
+  margin-bottom: 0.25rem;
+  line-height: 1.4;
+}
+
+.report-form {
+  background: $color-bg-light;
+  padding: $spacing-lg;
+  border-radius: $radius-base;
+  margin-bottom: $spacing-lg;
+  border: 1px solid $color-border-default;
+}
+
+.report-form-row {
+  display: flex;
+  flex-direction: row;
+  gap: $spacing-base;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  margin-bottom: $spacing-base;
+}
+
+.report-form-row .form-group {
+  margin-bottom: 0;
+  flex: 1;
+  min-width: 150px;
+}
+
+.report-form-button {
+  display: flex;
+  justify-content: flex-end;
+  width: 100%;
+}
+
+.report-form .form-group {
+  margin-bottom: 0;
+}
+
+.report-form label {
+  display: block;
+  margin-bottom: $spacing-md;
+  font-size: $font-size-base;
+  color: $color-gray-800;
+  font-weight: $font-weight-medium;
+}
+
+.report-form select,
+.report-form input {
+  width: 100%;
+  padding: 0.625rem 0.875rem;
+  border: 1.5px solid $color-border-default;
+  border-radius: $radius-sm;
+  font-size: 0.9375rem;
+}
+
+.btn-generate-report {
+  background: $color-primary-main;
+  color: $color-text-inverse;
+  border: none;
+  padding: 0.6875rem $spacing-lg;
+  border-radius: $radius-sm;
+  font-size: 0.9375rem;
+  font-weight: $font-weight-medium;
+  cursor: pointer;
+  transition: all $transition-base;
+}
+
+.btn-generate-report:hover:not(:disabled) {
+  background: $color-primary-dark;
+}
+
+.btn-generate-report:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.report-results {
+  margin-top: $spacing-xl;
+}
+
+.report-summary {
+  background: $color-bg-light;
+  padding: $spacing-lg;
+  border-radius: $radius-base;
+  margin-bottom: $spacing-lg;
+  border: 1px solid $color-border-default;
+}
+
+.report-summary h4 {
+  margin-top: 0;
+  margin-bottom: $spacing-base;
+  color: $color-text-primary;
+}
+
+.report-summary p {
+  margin: $spacing-md 0;
+  color: $color-text-secondary;
+}
+
+.main-content {
+  margin-left: $sidebar-width;
+  padding: $spacing-lg;
+  flex: 1;
+  min-height: 100vh;
+  background: $color-bg-light;
+}
+
+.main-content .header {
+  margin-bottom: $spacing-xl;
+}
+
+.main-content .header h1 {
+  font-size: $font-size-3xl;
+  font-weight: $font-weight-bold;
+  color: $color-text-primary;
+  margin: 0;
+}
+
+.dashboard-content {
+  background: $color-bg-default;
+  padding: $spacing-xl;
+  border-radius: $radius-lg;
+  box-shadow: $shadow-sm;
+}
+
+.dashboard-content h2 {
+  font-size: $font-size-2xl;
+  font-weight: $font-weight-semibold;
+  color: $color-text-primary;
+  margin-bottom: $spacing-lg;
+}
+
+.stat-card {
+  background: $color-bg-default;
+  padding: $spacing-lg;
+  border-radius: $radius-md;
+  border: 1px solid $color-border-default;
+  box-shadow: $shadow-sm;
+}
+
+.stat-card h3 {
+  font-size: $font-size-base;
+  font-weight: $font-weight-medium;
+  color: $color-text-secondary;
+  margin: 0 0 $spacing-sm 0;
+}
+
+.stat-card .stat-value {
+  font-size: $font-size-3xl;
+  font-weight: $font-weight-bold;
+  color: $color-text-primary;
+  margin: 0;
+}
+
+.table-container {
+  overflow-x: auto;
+  margin-top: $spacing-lg;
+}
+
+.table-container table {
+  width: 100%;
+  border-collapse: collapse;
+  background: $color-bg-default;
+  border-radius: $radius-md;
+  overflow: hidden;
+  box-shadow: $shadow-sm;
+}
+
+.table-container thead {
+  background: $color-bg-light;
+}
+
+.table-container th {
+  padding: $table-cell-padding;
+  text-align: left;
+  font-size: $font-size-base;
+  font-weight: $font-weight-semibold;
+  color: $color-gray-800;
+  border-bottom: 2px solid $color-border-default;
+}
+
+.table-container td {
+  padding: $table-cell-padding;
+  font-size: $font-size-base;
+  color: $color-text-primary;
+  border-bottom: 1px solid $color-border-default;
+}
+
+.table-container tbody tr:hover {
+  background: $table-hover-background;
+}
+
+.table-container tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.btn {
+  padding: $button-padding-base;
+  border: none;
+  border-radius: $button-border-radius;
+  font-size: $button-font-size;
+  font-weight: $button-font-weight;
+  cursor: pointer;
+  transition: $button-transition;
+}
+
+.btn-primary {
+  background: $color-primary-main;
+  color: $color-text-inverse;
+}
+
+.btn-primary:hover {
+  background: $color-primary-dark;
+}
+
+.btn-secondary {
+  background: $color-gray-200;
+  color: $color-text-primary;
+}
+
+.btn-secondary:hover {
+  background: $color-gray-300;
+}
+
+.btn-danger {
+  background: $color-error-main;
+  color: $color-text-inverse;
+}
+
+.btn-danger:hover {
+  background: $color-error-dark;
+}
+
+.btn-success {
+  background: $color-success-main;
+  color: $color-text-inverse;
+}
+
+.btn-success:hover {
+  background: $color-success-dark;
+}
+
+.status-badge {
+  padding: $badge-padding;
+  font-size: $badge-font-size;
+  font-weight: $badge-font-weight;
+  border-radius: $badge-border-radius;
+  display: inline-block;
+}
+
+.status-badge.pending {
+  background: $color-warning-bg;
+  color: $color-warning-dark;
+}
+
+.status-badge.approved {
+  background: $color-success-bg;
+  color: $color-success-dark;
+}
+
+.status-badge.declined {
+  background: $color-error-bg;
+  color: $color-error-dark;
+}
+
+.form-group {
+  margin-bottom: $spacing-lg;
+}
+
+.form-group label {
+  display: block;
+  margin-bottom: $spacing-sm;
+  font-size: $font-size-base;
+  font-weight: $font-weight-medium;
+  color: $color-text-primary;
+}
+
+.form-group input,
+.form-group select,
+.form-group textarea {
+  width: 100%;
+  padding: $input-padding;
+  border: $input-border;
+  border-radius: $input-border-radius;
+  font-size: $input-font-size;
+  font-family: $font-family-primary;
+}
+
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+  outline: none;
+  border-color: $input-border-focus;
+  box-shadow: 0 0 0 3px rgba(0, 78, 151, 0.1);
+}
+
+.loading {
+  text-align: center;
+  padding: $spacing-5xl;
+  color: $color-text-secondary;
+  font-size: $font-size-lg;
+}
+
+.error-message {
+  background: $color-error-bg;
+  color: $color-error-dark;
+  padding: $spacing-base;
+  border-radius: $radius-base;
+  margin-bottom: $spacing-lg;
+}
+
+.success-message {
+  background: $color-success-bg;
+  color: $color-success-dark;
+  padding: $spacing-base;
+  border-radius: $radius-base;
+  margin-bottom: $spacing-lg;
+}
+
+.badge {
+  padding: $badge-padding;
+  font-size: $badge-font-size;
+  font-weight: $badge-font-weight;
+  border-radius: $badge-border-radius;
+  display: inline-block;
+}
+
+.badge.holiday {
+  background: $color-warning-bg;
+  color: $color-warning-dark;
+}
+
+.badge.closure {
+  background: $color-error-bg;
+  color: $color-error-dark;
+}
+
+.btn-download {
+  background: $color-info-main;
+  color: $color-text-inverse;
+  border: none;
+  padding: $button-padding-sm;
+  border-radius: $radius-sm;
+  font-size: $font-size-sm;
+  font-weight: $font-weight-medium;
+  cursor: pointer;
+  transition: $transition-base;
+}
+
+.btn-download:hover {
+  background: $color-info-dark;
+}
+
+.btn-approve {
+  background: $color-success-main;
+  color: $color-text-inverse;
+  border: none;
+  padding: $button-padding-sm;
+  border-radius: $radius-sm;
+  font-size: $font-size-sm;
+  font-weight: $font-weight-medium;
+  cursor: pointer;
+  transition: $transition-base;
+}
+
+.btn-approve:hover {
+  background: $color-success-dark;
+}
+
+.btn-decline {
+  background: $color-error-main;
+  color: $color-text-inverse;
+  border: none;
+  padding: $button-padding-sm;
+  border-radius: $radius-sm;
+  font-size: $font-size-sm;
+  font-weight: $font-weight-medium;
+  cursor: pointer;
+  transition: $transition-base;
+}
+
+.btn-decline:hover {
+  background: $color-error-dark;
+}
+
+.schedule-calendar {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: $spacing-lg;
+  margin-top: $spacing-lg;
+}
+
+.shift-card {
+  background: $color-bg-default;
+  padding: $spacing-lg;
+  border-radius: $radius-md;
+  border: 1px solid $color-border-default;
+  box-shadow: $shadow-sm;
+}
+
+.shift-date {
+  font-size: $font-size-base;
+  font-weight: $font-weight-semibold;
+  color: $color-text-primary;
+  margin-bottom: $spacing-sm;
+}
+
+.shift-time {
+  font-size: $font-size-lg;
+  font-weight: $font-weight-medium;
+  color: $color-text-secondary;
+  margin-bottom: $spacing-base;
+}
+
+.shift-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-xs;
+  margin-top: $spacing-sm;
+}
+
+@media (max-width: $breakpoint-md) {
+  .sidebar {
+    width: 100%;
+    position: relative;
+    height: auto;
+  }
+
+  .main-content {
+    margin-left: 0;
+  }
+}
+

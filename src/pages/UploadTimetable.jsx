@@ -1,11 +1,13 @@
 import React, { useState } from "react";
 import { Upload } from "lucide-react";
 import "../styles/UploadTimetable.scss";
+import api from "../utils/api";
 
 function UploadTimetable() {
   const [file, setFile] = useState(null);
   const [status, setStatus] = useState("");
   const [isDragging, setIsDragging] = useState(false);
+  const [uploading, setUploading] = useState(false);
 
   const handleFileChange = (e) => {
     const selectedFile = e.target.files[0];
@@ -15,7 +17,7 @@ function UploadTimetable() {
     }
   };
 
-  const handleUpload = () => {
+  const handleUpload = async () => {
     if (!file) {
       return setStatus("❌ Please select a file first.");
     }
@@ -33,26 +35,34 @@ function UploadTimetable() {
       return setStatus("❌ File too large. Maximum size: 10MB");
     }
 
-    // Simulate upload success
-    setTimeout(() => {
-      setStatus("✅ Timetable uploaded successfully!");
+    setUploading(true);
+    setStatus("");
 
-      // Save admin notification in localStorage
-      const adminNotifications =
-        JSON.parse(localStorage.getItem("adminNotifications")) || [];
-      const newAdminNotification = {
-        id: Date.now(),
-        message: `Student uploaded a new timetable: ${file.name}`,
-        timestamp: new Date().toLocaleString(),
-        read: false,
-      };
-      localStorage.setItem(
-        "adminNotifications",
-        JSON.stringify([newAdminNotification, ...adminNotifications])
-      );
+    try {
+      const formData = new FormData();
+      formData.append("timetable", file);
 
-      setFile(null);
-    }, 600);
+      const response = await api.put("/student-assistants/uploadTimetable", formData, {
+        headers: {
+          "Content-Type": "multipart/form-data",
+        },
+      });
+
+      if (response.data.success) {
+        setStatus("✅ Timetable uploaded successfully!");
+        setFile(null);
+        // Reset file input
+        const fileInput = document.querySelector('input[type="file"]');
+        if (fileInput) fileInput.value = "";
+      } else {
+        setStatus("❌ Failed to upload timetable");
+      }
+    } catch (err) {
+      const errorMessage = err.response?.data?.message || "Failed to upload timetable. Please try again.";
+      setStatus(`❌ ${errorMessage}`);
+    } finally {
+      setUploading(false);
+    }
   };
 
   const handleDragOver = (e) => {
@@ -102,8 +112,8 @@ function UploadTimetable() {
           />
         </label>
 
-        <button className="upload-btn" onClick={handleUpload}>
-          Upload
+        <button className="upload-btn" onClick={handleUpload} disabled={uploading || !file}>
+          {uploading ? "Uploading..." : "Upload"}
         </button>
 
         {file && <p className="selected-file">Selected file: {file.name}</p>}

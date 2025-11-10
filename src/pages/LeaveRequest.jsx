@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Calendar, Send } from "lucide-react";
 import "../styles/LeaveRequest.scss";
+import api from "../utils/api";
 
 function LeaveRequest() {
   const [leaveType, setLeaveType] = useState("");
@@ -9,18 +10,19 @@ function LeaveRequest() {
   const [reason, setReason] = useState("");
   const [status, setStatus] = useState("");
   const [campus, setCampus] = useState("");
+  const [loading, setLoading] = useState(false);
 
   const today = new Date().toISOString().split("T")[0];
 
   // ✅ Load logged-in user's campus
   useEffect(() => {
-    const storedUser = JSON.parse(localStorage.getItem("user"));
+    const storedUser = JSON.parse(localStorage.getItem("user") || "{}");
     if (storedUser && storedUser.campus) {
       setCampus(storedUser.campus);
     }
   }, []);
 
-  const handleSendRequest = (e) => {
+  const handleSendRequest = async (e) => {
     e.preventDefault();
 
     if (!leaveType || !startDate || !endDate || !reason) {
@@ -31,31 +33,45 @@ function LeaveRequest() {
       return setStatus("Start date must be before end date.");
     }
 
-    const studentEmail = "student@tut.ac.za";
-    const existingRequests =
-      JSON.parse(localStorage.getItem("leaveRequests")) || [];
+    setLoading(true);
+    setStatus("");
 
-    const newRequest = {
-      id: Date.now(),
-      email: studentEmail,
-      campus,
-      startDate,
-      endDate,
-      reason,
-      type: leaveType,
-      status: "pending",
-    };
+    try {
+      // Map frontend leave types to backend enum values
+      const leaveTypeMap = {
+        "Sick Leave": "SICK",
+        "Maternity Leave": "MATERNITY_LEAVE",
+        "Family Responsibility Leave": "FAMILY_RESPONSIBILITY",
+        "Day Off": "DAY_OFF",
+        "Annual Leave": "DAY_OFF", // Map to DAY_OFF
+        "Study Leave": "DAY_OFF", // Map to DAY_OFF
+        "Other": "DAY_OFF", // Map to DAY_OFF
+      };
 
-    localStorage.setItem(
-      "leaveRequests",
-      JSON.stringify([...existingRequests, newRequest])
-    );
+      const backendLeaveType = leaveTypeMap[leaveType] || "DAY_OFF";
 
-    setStatus("✅ Leave request submitted successfully!");
-    setLeaveType("");
-    setStartDate("");
-    setEndDate("");
-    setReason("");
+      const response = await api.post("/leave-requests/createLeaveRequest", {
+        leave_type: backendLeaveType,
+        start_Date: new Date(startDate).toISOString(),
+        end_date: new Date(endDate).toISOString(),
+        reason: reason.trim(),
+      });
+
+      if (response.data.success) {
+        setStatus("✅ Leave request submitted successfully!");
+        setLeaveType("");
+        setStartDate("");
+        setEndDate("");
+        setReason("");
+      } else {
+        setStatus("❌ Failed to submit leave request. Please try again.");
+      }
+    } catch (err) {
+      const errorMessage = err.response?.data?.message || "Failed to submit leave request. Please try again.";
+      setStatus(`❌ ${errorMessage}`);
+    } finally {
+      setLoading(false);
+    }
   };
 
   // ✅ Restrict access for Polokwane campus
@@ -88,15 +104,15 @@ function LeaveRequest() {
                   value={leaveType}
                   onChange={(e) => setLeaveType(e.target.value)}
                   required
+                  disabled={loading}
                 >
                   <option value="">-- Select Leave Type --</option>
-                  <option value="Annual Leave">Annual Leave</option>
                   <option value="Sick Leave">Sick Leave</option>
+                  <option value="Maternity Leave">Maternity Leave</option>
                   <option value="Family Responsibility Leave">
                     Family Responsibility Leave
                   </option>
-                  <option value="Study Leave">Study Leave</option>
-                  <option value="Other">Other</option>
+                  <option value="Day Off">Day Off</option>
                 </select>
               </div>
 
@@ -133,8 +149,8 @@ function LeaveRequest() {
                 />
               </div>
 
-              <button type="submit" className="submit-request-btn">
-                <Send size={20} /> Submit Request
+              <button type="submit" className="submit-request-btn" disabled={loading}>
+                <Send size={20} /> {loading ? "Submitting..." : "Submit Request"}
               </button>
             </form>
           </div>

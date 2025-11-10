@@ -3,6 +3,7 @@ import { Mail, Lock, Eye, EyeOff } from "lucide-react";
 import { useNavigate, Link } from "react-router-dom";
 import "../styles/Login.scss";
 import logo from "../assets/tut.png";
+import { authService } from "../services/authService";
 
 function Login() {
   const [email, setEmail] = useState("");
@@ -12,62 +13,45 @@ function Login() {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
-  // ✅ Mock users
-  const users = [
-    { email: "admin@tut.ac.za", password: "admin123", role: "admin", campus: "Admin" },
-    { email: "student@tut4life.ac.za", password: "student123", role: "student", campus: "eMalahleni" },
-    { email: "student1@tut4life.ac.za", password: "student123", role: "student", campus: "Polokwane" },
-  ];
-
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
     setLoading(true);
 
-    // ✅ Validate allowed email domains
-    const validEmail = /^[\w.-]+@(tut\.ac\.za|tut4life\.ac\.za)$/i.test(email.trim());
-    if (!validEmail) {
-      setError("Please use a valid TUT or TUT4Life email address");
+    try {
+      const response = await authService.login(email, password);
+      console.log('Login response:', response);
+      
+      if (response && response.success) {
+        localStorage.setItem('token', response.token);
+        localStorage.setItem('user', JSON.stringify(response.user));
+        
+        // Redirect based on role
+        if (response.user.role === 'admin') {
+          navigate('/admin/dashboard');
+        } else {
+          navigate('/student/dashboard');
+        }
+      } else {
+        setError('Invalid credentials. Please try again.');
+      }
+    } catch (err) {
+      console.error('Login error:', err);
+      
+      // Handle network errors
+      if (err.code === 'ERR_NETWORK' || err.message?.includes('Network Error')) {
+        setError('Network error: Cannot connect to server. Make sure the backend is running on http://localhost:3100');
+      } else if (err.response) {
+        // Server responded with error
+        const errorMessage = err.response?.data?.message || 'Login failed. Please check your credentials.';
+        setError(errorMessage);
+      } else {
+        // Other errors
+        const errorMessage = err.message || 'Login failed. Please try again.';
+        setError(errorMessage);
+      }
+    } finally {
       setLoading(false);
-      return;
-    }
-
-    // ✅ Find user
-    const matchedUser = users.find(
-      (user) => user.email.toLowerCase() === email.toLowerCase() && user.password === password
-    );
-
-    if (!matchedUser) {
-      setError("Invalid email or password");
-      setLoading(false);
-      return;
-    }
-
-    // ✅ Save to localStorage
-    localStorage.setItem("user", JSON.stringify(matchedUser));
-    localStorage.setItem("campus", matchedUser.campus);
-
-    // ✅ If student, send notification to admin
-    if (matchedUser.role === "student") {
-      const newNotification = {
-        id: Date.now(),
-        message: `Student ${matchedUser.email} logged in.`,
-        timestamp: new Date().toLocaleString(),
-        read: false,
-      };
-
-      const existing = JSON.parse(localStorage.getItem("adminNotifications")) || [];
-      localStorage.setItem("adminNotifications", JSON.stringify([newNotification, ...existing]));
-
-      setTimeout(() => {
-        setLoading(false);
-        navigate("/dashboard");
-      }, 800);
-    } else {
-      setTimeout(() => {
-        setLoading(false);
-        navigate("/admin");
-      }, 800);
     }
   };
 

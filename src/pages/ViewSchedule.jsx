@@ -1,250 +1,180 @@
 import React, { useState, useEffect } from "react";
 import "../styles/ViewSchedule.scss";
+import api from "../utils/api";
 
 const ViewSchedule = () => {
-  // Days and Times used for both static and editable tables
-  const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
-  const times = ["08:00-10:00", "10:00-12:00", "12:00-14:00", "14:00-16:00"];
+  const [schedules, setSchedules] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [selectedLocation, setSelectedLocation] = useState("");
+  const [locations, setLocations] = useState([]);
+  const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth() + 1);
+  const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
 
-  // --- Editable Timetable State (5x4 grid) ---
-  const [timetable, setTimetable] = useState(
-    Array(days.length)
-      .fill()
-      .map(() => Array(times.length).fill(""))
-  );
-
-  const [selectedFile, setSelectedFile] = useState(null);
-
-  // --- Load saved timetable from localStorage (if exists) ---
   useEffect(() => {
-    const saved = JSON.parse(localStorage.getItem("editableTimetable"));
-    if (saved) setTimetable(saved);
-  }, []);
+    fetchLocations();
+    fetchSchedules();
+  }, [selectedLocation, selectedMonth, selectedYear]);
 
-  // --- Persist timetable changes to localStorage ---
-  useEffect(() => {
-    localStorage.setItem("editableTimetable", JSON.stringify(timetable));
-  }, [timetable]);
-
-  // --- Hardcoded Student Assistants' Schedules ---
-  const studentAssistants = [
-    {
-      name: "Alice Johnson",
-      schedule: [
-        ["Lab Support", "Office Hours", "", "Tutoring"],
-        ["Office Hours", "Lab Support", "", " "],
-        ["Study Group", "", "Lab Support", "Office Hours"],
-        ["", "Study Group", "", "Lab Support"],
-        ["", "Tutoring", "Study Group", "Office Hours"],
-      ],
-    },
-    {
-      name: "Ben Carter",
-      schedule: [
-        ["Tutoring", "Lab Support", "Office Hours", "Study Group"],
-        ["", "Tutoring", "", "Office Hours"],
-        ["Office Hours", "Study Group", "", "Lab Support"],
-        ["Lab Support", "", "Study Group", "Tutoring"],
-        ["Tutoring", "Study Group", "", ""],
-      ],
-    },
-    {
-      name: "Cara Lee",
-      schedule: [
-        ["Study Group", "", "", "Office Hours"],
-        ["", "Study Group", "Tutoring", ""],
-        ["Tutoring", "Office Hours", "", "Lab Support"],
-        ["", "Lab Support", "", "Study Group"],
-        ["Study Group", "Office Hours", "", "Tutoring"],
-      ],
-    },
-  ];
-
-  // --- Handle cell input change in editable table ---
-  const handleCellChange = (dayIndex, timeIndex, value) => {
-    const updated = [...timetable];
-    updated[dayIndex][timeIndex] = value;
-    setTimetable(updated);
-  };
-
-  // --- Save button handler ---
-  const handleSave = () => {
-    localStorage.setItem("editableTimetable", JSON.stringify(timetable));
-    alert("Timetable saved successfully!");
-  };
-
-  // --- Download CSV file of timetable ---
-  const handleDownload = () => {
-    let csvContent = "data:text/csv;charset=utf-8,";
-    csvContent += "Day / Time," + times.join(",") + "\n";
-
-    timetable.forEach((row, i) => {
-      const rowData = [days[i], ...row].join(",");
-      csvContent += rowData + "\n";
-    });
-
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute("download", "Student_Assistant_Timetable.csv");
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  };
-
-  // --- Handle CSV file selection ---
-  const handleFileChange = (e) => {
-    setSelectedFile(e.target.files[0]);
-  };
-
-  // --- Upload CSV and update timetable ---
-  const handleUpload = () => {
-    if (!selectedFile) {
-      alert("Please select a file first!");
-      return;
-    }
-
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      try {
-        const text = e.target.result.trim();
-        const rows = text.split("\n");
-        const headers = rows[0].split(",");
-
-        // Validate header and rows
-        if (headers.length - 1 !== times.length) {
-          alert("Invalid CSV format. Please check your column count.");
-          return;
-        }
-
-        const newTimetable = rows.slice(1).map((row) => row.split(",").slice(1));
-
-        if (newTimetable.length !== days.length) {
-          alert("Invalid CSV format. Please check the number of rows.");
-          return;
-        }
-
-        setTimetable(newTimetable);
-
-        // Create new notification
-        const newNotification = {
-          id: Date.now(),
-          title: "New Timetable Uploaded",
-          message:
-            "A new student assistant timetable has been uploaded. Please review it in your schedule.",
-          timestamp: new Date().toLocaleString(),
-          read: false,
-        };
-
-        const existingNotifications =
-          JSON.parse(localStorage.getItem("studentNotifications")) || [];
-        localStorage.setItem(
-          "studentNotifications",
-          JSON.stringify([newNotification, ...existingNotifications])
-        );
-
-        alert("Timetable uploaded successfully! Students have been notified.");
-      } catch (error) {
-        console.error("Error reading CSV:", error);
-        alert("Failed to upload CSV. Please check the file format.");
+  const fetchLocations = async () => {
+    try {
+      const response = await api.get("/location/");
+      if (response.data.success) {
+        setLocations(response.data.data || []);
       }
-    };
-
-    reader.readAsText(selectedFile);
+    } catch (err) {
+      console.error("Error fetching locations:", err);
+    }
   };
+
+  const fetchSchedules = async () => {
+    setLoading(true);
+    try {
+      const params = {};
+      if (selectedLocation) params.location_id = selectedLocation;
+      
+      const response = await api.get("/schedules/", { params });
+      if (response.data.success) {
+        // Filter schedules by month/year
+        const filtered = (response.data.data || []).filter(schedule => {
+          const scheduleDate = new Date(schedule.month_start);
+          return scheduleDate.getMonth() + 1 === parseInt(selectedMonth) &&
+                 scheduleDate.getFullYear() === parseInt(selectedYear);
+        });
+        setSchedules(filtered);
+      }
+    } catch (err) {
+      console.error("Error fetching schedules:", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const formatDate = (dateString) => {
+    return new Date(dateString).toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    });
+  };
+
+  const formatTime = (dateString) => {
+    return new Date(dateString).toLocaleTimeString("en-US", {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  };
+
 
   return (
     <div className="view-schedule">
-      <h1>Student Assistants' Timetable</h1>
+      <h1>Student Assistants' Schedules</h1>
 
-      {/* --- All Student Assistants' Static Timetables --- */}
-      <div className="all-timetables-view">
-        <div className="timetable-list">
-          {studentAssistants.map((assistant, index) => (
-            <div key={index} className="assistant-timetable-card">
-              <h3>{assistant.name}'s Timetable</h3>
-              <div className="timetable-grid">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Day / Time</th>
-                      {times.map((time, i) => (
-                        <th key={i}>{time}</th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {days.map((day, dayIndex) => (
-                      <tr key={dayIndex}>
-                        <td className="day">{day}</td>
-                        {times.map((_, timeIndex) => (
-                          <td key={timeIndex}>
-                            {assistant.schedule[dayIndex][timeIndex]}
-                          </td>
-                        ))}
+      {/* Filters */}
+      <div style={{ marginBottom: "2em", display: "flex", gap: "1em", alignItems: "center" }}>
+        <div>
+          <label>Location: </label>
+          <select
+            value={selectedLocation}
+            onChange={(e) => setSelectedLocation(e.target.value)}
+            style={{ padding: "0.5em", marginLeft: "0.5em" }}
+          >
+            <option value="">All Locations</option>
+            {locations.map((loc) => (
+              <option key={loc.location_id} value={loc.location_id}>
+                {loc.name}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label>Month: </label>
+          <select
+            value={selectedMonth}
+            onChange={(e) => setSelectedMonth(e.target.value)}
+            style={{ padding: "0.5em", marginLeft: "0.5em" }}
+          >
+            {Array.from({ length: 12 }, (_, i) => i + 1).map((month) => (
+              <option key={month} value={month}>
+                {new Date(2000, month - 1).toLocaleString("default", { month: "long" })}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label>Year: </label>
+          <select
+            value={selectedYear}
+            onChange={(e) => setSelectedYear(e.target.value)}
+            style={{ padding: "0.5em", marginLeft: "0.5em" }}
+          >
+            {Array.from({ length: 3 }, (_, i) => new Date().getFullYear() - 1 + i).map((year) => (
+              <option key={year} value={year}>
+                {year}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      {/* Schedules List */}
+      {loading ? (
+        <p>Loading schedules...</p>
+      ) : schedules.length === 0 ? (
+        <p>No schedules found for the selected criteria.</p>
+      ) : (
+        <div className="all-timetables-view">
+          <div className="timetable-list">
+            {schedules.map((schedule) => (
+              <div key={schedule.sched_id} className="assistant-timetable-card">
+                <h3>
+                  {schedule.studentAssistant?.name || "Unknown"}'s Schedule
+                  <span style={{ fontSize: "0.8em", fontWeight: "normal", marginLeft: "1em" }}>
+                    ({schedule.location?.name || "Unknown Location"})
+                  </span>
+                </h3>
+                <p style={{ fontSize: "0.9em", color: "#666", marginBottom: "1em" }}>
+                  {schedule.studentAssistant?.user?.email || "Unknown email"} | 
+                  Schedule Type: {schedule.schedule_type || "Unknown"}
+                </p>
+                <div className="timetable-grid">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Date</th>
+                        <th>Start Time</th>
+                        <th>End Time</th>
+                        <th>Status</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {schedule.shifts && schedule.shifts.length > 0 ? (
+                        schedule.shifts.map((shift) => (
+                          <tr key={shift.shift_id}>
+                            <td>{formatDate(shift.shift_date)}</td>
+                            <td>{formatTime(shift.start_time)}</td>
+                            <td>{formatTime(shift.end_time)}</td>
+                            <td>
+                              <span className={`status-badge ${shift.shift_Status?.toLowerCase()}`}>
+                                {shift.shift_Status}
+                              </span>
+                            </td>
+                          </tr>
+                        ))
+                      ) : (
+                        <tr>
+                          <td colSpan="4" style={{ textAlign: "center" }}>
+                            No shifts scheduled
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
               </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
-      </div>
-
-      {/* --- Editable Timetable Section --- */}
-      <div className="schedule-draft">
-        <h2>Editable Timetable</h2>
-        <div className="timetable-grid">
-          <table>
-            <thead>
-              <tr>
-                <th>Day / Time</th>
-                {times.map((time, i) => (
-                  <th key={i}>{time}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {days.map((day, dayIndex) => (
-                <tr key={dayIndex}>
-                  <td className="day">{day}</td>
-                  {times.map((_, timeIndex) => (
-                    <td key={timeIndex}>
-                      <input
-                        type="text"
-                        value={timetable[dayIndex][timeIndex]}
-                        placeholder="Enter activity"
-                        onChange={(e) =>
-                          handleCellChange(dayIndex, timeIndex, e.target.value)
-                        }
-                      />
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        <div className="draft-actions">
-          <button className="secondary-btn" onClick={handleSave}>
-            Save Draft
-          </button>
-          <button className="download-btn" onClick={handleDownload}>
-            Download Timetable
-          </button>
-        </div>
-      </div>
-
-      {/* --- Upload CSV Section --- */}
-      <div className="upload-section">
-        <h2>Upload Final Schedule</h2>
-        <input type="file" accept=".csv" onChange={handleFileChange} />
-        <button className="upload-btn" onClick={handleUpload}>
-          Upload
-        </button>
-      </div>
+      )}
     </div>
   );
 };

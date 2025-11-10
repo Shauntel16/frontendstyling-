@@ -5,28 +5,63 @@ import React, { useState, useEffect } from "react";
 import { FileText, User, Calendar, X } from "lucide-react";
 import "../styles/ViewShiftExchange.scss";
 import { useNavigate } from "react-router-dom";
+import api from "../utils/api";
 
 function ViewShiftExchange() {
   const navigate = useNavigate();
   const [shiftExchanges, setShiftExchanges] = useState([]);
   const [selectedRequest, setSelectedRequest] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [loading, setLoading] = useState(true);
 
-  // 🧠 Fetch real shift exchange data live from localStorage
+  // 🧠 Fetch real shift exchange data from API
   useEffect(() => {
-    const fetchData = () => {
-      const stored = JSON.parse(localStorage.getItem("shiftExchanges")) || [];
-      // Sort latest first
-      const sorted = stored.sort(
-        (a, b) => new Date(b.timestamp) - new Date(a.timestamp)
-      );
-      setShiftExchanges(sorted);
-    };
-
     fetchData();
-    const interval = setInterval(fetchData, 3000); // refresh every 3s
+    const interval = setInterval(fetchData, 5000); // refresh every 5s
     return () => clearInterval(interval);
   }, []);
+
+  const fetchData = async () => {
+    try {
+      const response = await api.get("/shift-exchanges/all");
+      if (response.data.success) {
+        const exchanges = (response.data.data || []).map(ex => ({
+          id: ex.exchange_id,
+          exchange_id: ex.exchange_id,
+          requester: ex.requester?.name || "Unknown",
+          requesterEmail: ex.requester?.user?.email || "Unknown",
+          accepter: ex.accepter?.name || null,
+          accepterEmail: ex.accepter?.user?.email || null,
+          status: ex.shift_Exchange_status,
+          yourShift: {
+            date: new Date(ex.shifts.shift_date).toLocaleDateString(),
+            time: `${formatTime(ex.shifts.start_time)} - ${formatTime(ex.shifts.end_time)}`,
+            location: ex.shifts.schedule?.location?.name || "Unknown",
+          },
+          theirShift: ex.return_shift ? {
+            date: new Date(ex.return_shift.shift_date).toLocaleDateString(),
+            time: `${formatTime(ex.return_shift.start_time)} - ${formatTime(ex.return_shift.end_time)}`,
+            location: ex.return_shift.schedule?.location?.name || "Unknown",
+          } : null,
+          reason: ex.reason || "",
+          timestamp: ex.created_Date,
+        }));
+        setShiftExchanges(exchanges);
+      }
+    } catch (err) {
+      console.error("Error fetching shift exchanges:", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const formatTime = (dateString) => {
+    const date = new Date(dateString);
+    return date.toLocaleTimeString("en-US", {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  };
 
   const handleViewDetails = (request) => {
     setSelectedRequest(request);
@@ -58,7 +93,13 @@ function ViewShiftExchange() {
             </tr>
           </thead>
           <tbody>
-            {shiftExchanges.length === 0 ? (
+            {loading ? (
+              <tr>
+                <td colSpan="6" style={{ textAlign: "center", color: "#888" }}>
+                  Loading shift exchanges...
+                </td>
+              </tr>
+            ) : shiftExchanges.length === 0 ? (
               <tr>
                 <td colSpan="6" style={{ textAlign: "center", color: "#888" }}>
                   No shift exchanges yet.
@@ -68,15 +109,15 @@ function ViewShiftExchange() {
               shiftExchanges.map((exchange) => (
                 <tr key={exchange.id}>
                   <td>
-  <div className="student-info">
-    <User size={16} color="#6b7280" />
-    <span>student@tut.ac.za</span>
-  </div>
-</td>
+                    <div className="student-info">
+                      <User size={16} color="#6b7280" />
+                      <span>{exchange.requesterEmail}</span>
+                    </div>
+                  </td>
                   <td>
                     <div className="student-info">
                       <User size={16} color="#6b7280" />
-                      <span>{exchange.toEmail || exchange.to}</span>
+                      <span>{exchange.accepterEmail || "Pending"}</span>
                     </div>
                   </td>
                   <td>
@@ -126,16 +167,21 @@ function ViewShiftExchange() {
               <div className="detail-row">
                 <div className="detail-label">Requester</div>
                 <div className="detail-value">
-                  {selectedRequest.fromEmail || `${selectedRequest.from}@tut.ac.za`}
+                  {selectedRequest.requesterEmail}
                 </div>
               </div>
-<div className="detail-row">
-  <div className="detail-label">Requester</div>
-  <div className="detail-value">student@tut.ac.za</div>
-</div>
+              
+              {selectedRequest.accepterEmail && (
+                <div className="detail-row">
+                  <div className="detail-label">Accepter</div>
+                  <div className="detail-value">
+                    {selectedRequest.accepterEmail}
+                  </div>
+                </div>
+              )}
 
               <div className="detail-row">
-                <div className="detail-label">Your Shift</div>
+                <div className="detail-label">Requested Shift</div>
                 <div className="detail-value">
                   {selectedRequest.yourShift
                     ? `${selectedRequest.yourShift.date} • ${selectedRequest.yourShift.time} • ${selectedRequest.yourShift.location}`
@@ -144,13 +190,20 @@ function ViewShiftExchange() {
               </div>
 
               <div className="detail-row">
-                <div className="detail-label">Their Shift</div>
+                <div className="detail-label">Return Shift</div>
                 <div className="detail-value">
                   {selectedRequest.theirShift
                     ? `${selectedRequest.theirShift.date} • ${selectedRequest.theirShift.time} • ${selectedRequest.theirShift.location}`
-                    : "N/A"}
+                    : "Not provided"}
                 </div>
               </div>
+
+              {selectedRequest.reason && (
+                <div className="detail-row">
+                  <div className="detail-label">Reason</div>
+                  <div className="detail-value">{selectedRequest.reason}</div>
+                </div>
+              )}
 
               <div className="detail-row">
                 <div className="detail-label">Status</div>
@@ -178,4 +231,5 @@ function ViewShiftExchange() {
 }
 
 export default ViewShiftExchange;
+
 
