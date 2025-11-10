@@ -3,7 +3,6 @@ import Login from './pages/Login';
 import AdminDashboard from './pages/AdminDashboard';
 import StudentDashboard from './pages/StudentDashboard';
 import Welcome from './pages/Welcome';
-import GenerateReport from './pages/GenerateReport';
 
 function App() {
   return (

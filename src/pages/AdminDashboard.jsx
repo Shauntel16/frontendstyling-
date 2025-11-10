@@ -8,6 +8,7 @@ import { shiftExchangeService } from '../services/shiftExchangeService';
 import { reportService } from '../services/reportService';
 import { locationService } from '../services/locationService';
 import { scheduleService } from '../services/scheduleService';
+import { shiftService } from '../services/shiftService';
 import { exportToPDF, exportToWord, exportToCSV } from '../utils/exportUtils';
 import '../styles/Dashboard.css';
 import '../styles/AdminDashboard.scss';
@@ -56,6 +57,21 @@ const AdminDashboard = () => {
     location_id: null, // null = all locations
     month: new Date().getMonth() + 1,
     year: new Date().getFullYear(),
+  });
+  
+  // Clash detection state
+  const [clashes, setClashes] = useState([]);
+  const [clashesLoading, setClashesLoading] = useState(false);
+  const [showClashes, setShowClashes] = useState(false);
+  
+  // Shift editing state
+  const [editingShift, setEditingShift] = useState(null);
+  const [showShiftModal, setShowShiftModal] = useState(false);
+  const [shiftForm, setShiftForm] = useState({
+    shift_date: '',
+    start_time: '',
+    end_time: '',
+    shift_Status: 'ACTIVE',
   });
 
   // Library closure state
@@ -110,21 +126,8 @@ const AdminDashboard = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeTab]);
 
-  // Auto-refresh data every 30 seconds for dynamic updates
-  useEffect(() => {
-    const refreshInterval = setInterval(() => {
-      // Only auto-refresh if on tabs that show dynamic data
-      if (activeTab === 'overview' || activeTab === 'students') {
-        loadOverview();
-      } else if (activeTab === 'schedules') {
-        loadSchedules();
-      }
-    }, 30000); // Refresh every 30 seconds
-
-    // Cleanup interval on unmount or tab change
-    return () => clearInterval(refreshInterval);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeTab]);
+  // Data is loaded dynamically when tabs are switched or actions are performed
+  // No auto-refresh interval - data loads on-demand
 
   const loadLocations = async () => {
     try {
@@ -148,6 +151,128 @@ const AdminDashboard = () => {
       setSchedules([]);
     } finally {
       setSchedulesLoading(false);
+    }
+  };
+
+  const loadClashes = async () => {
+    setClashesLoading(true);
+    try {
+      const response = await scheduleService.detectClashes(
+        scheduleFilter.location_id || null,
+        scheduleFilter.month,
+        scheduleFilter.year
+      );
+      const clashesData = response.data?.data || response.data || [];
+      setClashes(clashesData);
+      setShowClashes(true);
+    } catch (error) {
+      console.error('Error loading clashes:', error);
+      setClashes([]);
+      alert('Error detecting clashes: ' + (error.response?.data?.message || error.message));
+    } finally {
+      setClashesLoading(false);
+    }
+  };
+
+  const handleDeleteSchedule = async (schedule_id, studentName) => {
+    if (!window.confirm(`Are you sure you want to delete the schedule for ${studentName}? This will delete all associated shifts.`)) {
+      return;
+    }
+
+    try {
+      await scheduleService.deleteSchedule(schedule_id);
+      alert('Schedule deleted successfully');
+      loadSchedules();
+      if (showClashes) loadClashes();
+    } catch (error) {
+      console.error('Error deleting schedule:', error);
+      alert('Error deleting schedule: ' + (error.response?.data?.message || error.message));
+    }
+  };
+
+  const handleRegenerateWithAI = async (schedule) => {
+    if (!window.confirm(`Regenerate schedule for ${schedule.studentAssistant?.name} using AI? This will delete the current schedule and create a new one based on their timetable.`)) {
+      return;
+    }
+
+    try {
+      const month = new Date(schedule.month_start).getMonth() + 1;
+      const year = new Date(schedule.month_start).getFullYear();
+      await scheduleService.regenerateWithAI(
+        schedule.studAssi_id,
+        month,
+        year,
+        schedule.loc_id
+      );
+      alert('Schedule regenerated successfully using AI');
+      loadSchedules();
+      if (showClashes) loadClashes();
+    } catch (error) {
+      console.error('Error regenerating schedule:', error);
+      alert('Error regenerating schedule: ' + (error.response?.data?.message || error.message));
+    }
+  };
+
+  const handleEditShift = (shift, schedule) => {
+    setEditingShift(shift);
+    const shiftDate = new Date(shift.shift_date);
+    const startTime = new Date(shift.start_time);
+    const endTime = new Date(shift.end_time);
+    
+    setShiftForm({
+      shift_date: shiftDate.toISOString().split('T')[0],
+      start_time: startTime.toTimeString().slice(0, 5),
+      end_time: endTime.toTimeString().slice(0, 5),
+      shift_Status: shift.shift_Status || 'ACTIVE',
+    });
+    setShowShiftModal(true);
+  };
+
+  const handleSaveShift = async () => {
+    if (!editingShift) return;
+
+    try {
+      const shiftDate = new Date(shiftForm.shift_date);
+      const [startHours, startMinutes] = shiftForm.start_time.split(':');
+      const [endHours, endMinutes] = shiftForm.end_time.split(':');
+      
+      const startTime = new Date(shiftDate);
+      startTime.setHours(parseInt(startHours), parseInt(startMinutes), 0, 0);
+      
+      const endTime = new Date(shiftDate);
+      endTime.setHours(parseInt(endHours), parseInt(endMinutes), 0, 0);
+
+      await shiftService.update(editingShift.shift_id, {
+        shift_date: shiftDate.toISOString(),
+        start_time: startTime.toISOString(),
+        end_time: endTime.toISOString(),
+        shift_Status: shiftForm.shift_Status,
+      });
+
+      alert('Shift updated successfully');
+      setShowShiftModal(false);
+      setEditingShift(null);
+      loadSchedules();
+      if (showClashes) loadClashes();
+    } catch (error) {
+      console.error('Error updating shift:', error);
+      alert('Error updating shift: ' + (error.response?.data?.message || error.message));
+    }
+  };
+
+  const handleDeleteShift = async (shift_id) => {
+    if (!window.confirm('Are you sure you want to delete this shift?')) {
+      return;
+    }
+
+    try {
+      await shiftService.delete(shift_id);
+      alert('Shift deleted successfully');
+      loadSchedules();
+      if (showClashes) loadClashes();
+    } catch (error) {
+      console.error('Error deleting shift:', error);
+      alert('Error deleting shift: ' + (error.response?.data?.message || error.message));
     }
   };
 
@@ -290,10 +415,14 @@ const AdminDashboard = () => {
           recommendations.sort((a, b) => (b.coverage_potential / b.count) - (a.coverage_potential / a.count));
 
           // Add specific optimization tips based on the data
+          // Note: "Multiple gaps detected" tip is shown separately in the UI, so we exclude it here to avoid duplication
+          const totalGaps = data.coverage_analysis.total_gaps || 0;
+          const bestRecommendation = recommendations.length > 0 ? recommendations[0] : null;
           const optimizationTips = [
-            coveragePercentage < 70 ? 'Critical: Coverage below 70% - Immediate hiring recommended' : null,
-            totalGapHours > 40 ? `Consider hiring ${Math.ceil(totalGapHours/20)} WEEKDAY assistants to cover ${totalGapHours} gap hours` : null,
-            data.daily_coverage?.some(day => day.gaps_count > 3) ? 'Multiple gaps detected on same days - Consider adjusting shift patterns' : null,
+            coveragePercentage < 70 && totalGaps > 0 ? `Critical: Coverage below 70% - Immediate hiring recommended. ${totalGaps} coverage gaps detected requiring ${bestRecommendation?.count || 0} new student assistant${bestRecommendation?.count !== 1 ? 's' : ''} with schedule type ${bestRecommendation?.schedule_type || 'WEEKDAY'}.` : null,
+            totalGapHours > 40 && bestRecommendation ? `Consider hiring ${bestRecommendation.count} student assistant${bestRecommendation.count !== 1 ? 's' : ''} with schedule type ${bestRecommendation.schedule_type} to cover ${totalGapHours} gap hours` : null,
+            // Removed duplicate "Multiple gaps detected" tip - it's shown separately in the UI
+            totalGaps > 0 && bestRecommendation ? `To address ${totalGaps} coverage gaps, hire ${bestRecommendation.count} new student assistant${bestRecommendation.count !== 1 ? 's' : ''} and assign schedule type: ${bestRecommendation.schedule_type}` : null,
           ].filter(tip => tip !== null);
 
           // Update the coverage analysis with enriched data
@@ -1061,8 +1190,8 @@ const AdminDashboard = () => {
             {activeTab === 'schedules' && (
               <div className="dashboard-content">
                 <div className="section-header">
-                  <h2>Student Schedules</h2>
-                  <div className="filter-controls">
+                  <h2>Schedule Management</h2>
+                  <div className="filter-controls" style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', alignItems: 'center' }}>
                     <select
                       value={scheduleFilter.location_id || ''}
                       onChange={(e) => {
@@ -1082,11 +1211,107 @@ const AdminDashboard = () => {
                         </option>
                       ))}
                     </select>
+                    <select
+                      value={scheduleFilter.month}
+                      onChange={(e) => {
+                        const newFilter = { ...scheduleFilter, month: parseInt(e.target.value) };
+                        setScheduleFilter(newFilter);
+                      }}
+                      className="filter-select"
+                    >
+                      {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((m) => (
+                        <option key={m} value={m}>
+                          {new Date(2024, m - 1).toLocaleDateString('en-US', { month: 'long' })}
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      type="number"
+                      value={scheduleFilter.year}
+                      onChange={(e) => {
+                        const newFilter = { ...scheduleFilter, year: parseInt(e.target.value) };
+                        setScheduleFilter(newFilter);
+                      }}
+                      min="2024"
+                      max="2030"
+                      style={{ padding: '0.5rem', borderRadius: '4px', border: '1px solid #ddd', width: '100px' }}
+                    />
                     <button onClick={loadSchedules} className="btn-refresh">
-                      Refresh
+                      🔄 Refresh
+                    </button>
+                    <button 
+                      onClick={loadClashes} 
+                      className="btn-refresh"
+                      style={{ backgroundColor: clashes.length > 0 ? '#dc3545' : '#28a745', color: 'white' }}
+                      disabled={clashesLoading}
+                    >
+                      {clashesLoading ? '⏳ Detecting...' : `🔍 Detect Clashes ${clashes.length > 0 ? `(${clashes.length})` : ''}`}
                     </button>
                   </div>
                 </div>
+
+                {/* Clash Detection Section */}
+                {showClashes && (
+                  <div style={{ 
+                    marginBottom: '2rem', 
+                    padding: '1rem', 
+                    backgroundColor: clashes.length > 0 ? '#fff3cd' : '#d4edda',
+                    border: `2px solid ${clashes.length > 0 ? '#ffc107' : '#28a745'}`,
+                    borderRadius: '8px'
+                  }}>
+                    <h3 style={{ marginTop: 0, color: clashes.length > 0 ? '#856404' : '#155724' }}>
+                      {clashes.length > 0 ? `⚠️ ${clashes.length} Clash(es) Detected` : '✅ No Clashes Detected'}
+                    </h3>
+                    {clashes.length > 0 && (
+                      <div style={{ marginTop: '1rem' }}>
+                        {clashes.map((clash, idx) => (
+                          <div key={idx} style={{ 
+                            marginBottom: '1rem', 
+                            padding: '1rem', 
+                            backgroundColor: 'white',
+                            borderRadius: '4px',
+                            border: '1px solid #dee2e6'
+                          }}>
+                            <div style={{ fontWeight: 'bold', marginBottom: '0.5rem', color: clash.severity === 'HIGH' ? '#dc3545' : '#ffc107' }}>
+                              {clash.type === 'SAME_SA_OVERLAP' && '🔄 Same Student Overlap'}
+                              {clash.type === 'EXCEEDED_MAX_SAS' && '👥 Exceeded Max SAs (2)'}
+                              {clash.type === 'OVERLAPPING_SHIFTS' && '⏰ Overlapping Shifts'}
+                            </div>
+                            <div style={{ fontSize: '0.9rem', color: '#495057' }}>
+                              {clash.message}
+                            </div>
+                            <div style={{ marginTop: '0.5rem', fontSize: '0.85rem', color: '#6c757d' }}>
+                              Date: {new Date(clash.date).toLocaleDateString()} | 
+                              Location: {clash.location?.name || 'N/A'}
+                              {clash.startTime && (
+                                <> | Time: {new Date(clash.startTime).toLocaleTimeString()} - {new Date(clash.endTime).toLocaleTimeString()}</>
+                              )}
+                            </div>
+                            {clash.shifts && (
+                              <div style={{ marginTop: '0.5rem', fontSize: '0.85rem' }}>
+                                <strong>Affected Shifts:</strong>
+                                <ul style={{ margin: '0.25rem 0', paddingLeft: '1.5rem' }}>
+                                  {clash.shifts.map((shift, sIdx) => (
+                                    <li key={sIdx}>
+                                      {shift.studentAssistant?.name} - {new Date(shift.shift_date).toLocaleDateString()} 
+                                      {' '}{new Date(shift.start_time).toLocaleTimeString()} - {new Date(shift.end_time).toLocaleTimeString()}
+                                    </li>
+                                  ))}
+                                </ul>
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    <button 
+                      onClick={() => setShowClashes(false)}
+                      style={{ marginTop: '1rem', padding: '0.5rem 1rem', backgroundColor: '#6c757d', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
+                    >
+                      Hide Clashes
+                    </button>
+                  </div>
+                )}
 
                 {schedulesLoading ? (
                   <div className="loading">Loading schedules...</div>
@@ -1118,7 +1343,40 @@ const AdminDashboard = () => {
                           <p><strong>Status:</strong> {schedule.is_generated ? '✅ Generated' : '⏳ Pending'}</p>
                         </div>
 
-                        <details className="shifts-details">
+                        <div style={{ display: 'flex', gap: '0.5rem', marginTop: '1rem', flexWrap: 'wrap' }}>
+                          <button
+                            onClick={() => handleRegenerateWithAI(schedule)}
+                            style={{
+                              padding: '0.5rem 1rem',
+                              backgroundColor: '#2196f3',
+                              color: 'white',
+                              border: 'none',
+                              borderRadius: '4px',
+                              cursor: 'pointer',
+                              fontSize: '0.875rem'
+                            }}
+                            title="Regenerate schedule using AI based on student's timetable"
+                          >
+                            🤖 Regenerate with AI
+                          </button>
+                          <button
+                            onClick={() => handleDeleteSchedule(schedule.schedule_id, schedule.studentAssistant?.name)}
+                            style={{
+                              padding: '0.5rem 1rem',
+                              backgroundColor: '#dc3545',
+                              color: 'white',
+                              border: 'none',
+                              borderRadius: '4px',
+                              cursor: 'pointer',
+                              fontSize: '0.875rem'
+                            }}
+                            title="Delete this schedule and all its shifts"
+                          >
+                            🗑️ Delete Schedule
+                          </button>
+                        </div>
+
+                        <details className="shifts-details" style={{ marginTop: '1rem' }}>
                           <summary>View Shifts ({schedule.shifts?.length || 0})</summary>
                           {schedule.shifts && schedule.shifts.length > 0 && (
                             <div className="shifts-list">
@@ -1131,6 +1389,7 @@ const AdminDashboard = () => {
                                     <th>Status</th>
                                     <th>Holiday</th>
                                     <th>Closure</th>
+                                    <th>Actions</th>
                                   </tr>
                                 </thead>
                                 <tbody>
@@ -1146,6 +1405,39 @@ const AdminDashboard = () => {
                                       </td>
                                       <td>{shift.is_holiday ? '✅' : '❌'}</td>
                                       <td>{shift.is_library_closure ? '✅' : '❌'}</td>
+                                      <td>
+                                        <button
+                                          onClick={() => handleEditShift(shift, schedule)}
+                                          style={{
+                                            padding: '0.25rem 0.5rem',
+                                            backgroundColor: '#ffc107',
+                                            color: '#000',
+                                            border: 'none',
+                                            borderRadius: '3px',
+                                            cursor: 'pointer',
+                                            fontSize: '0.75rem',
+                                            marginRight: '0.25rem'
+                                          }}
+                                          title="Edit shift"
+                                        >
+                                          ✏️ Edit
+                                        </button>
+                                        <button
+                                          onClick={() => handleDeleteShift(shift.shift_id)}
+                                          style={{
+                                            padding: '0.25rem 0.5rem',
+                                            backgroundColor: '#dc3545',
+                                            color: 'white',
+                                            border: 'none',
+                                            borderRadius: '3px',
+                                            cursor: 'pointer',
+                                            fontSize: '0.75rem'
+                                          }}
+                                          title="Delete shift"
+                                        >
+                                          🗑️
+                                        </button>
+                                      </td>
                                     </tr>
                                   ))}
                                 </tbody>
@@ -1158,6 +1450,103 @@ const AdminDashboard = () => {
                         </details>
                       </div>
                     ))}
+                  </div>
+                )}
+
+                {/* Shift Edit Modal */}
+                {showShiftModal && editingShift && (
+                  <div style={{
+                    position: 'fixed',
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    backgroundColor: 'rgba(0,0,0,0.5)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    zIndex: 1000
+                  }}>
+                    <div style={{
+                      backgroundColor: 'white',
+                      padding: '2rem',
+                      borderRadius: '8px',
+                      maxWidth: '500px',
+                      width: '90%',
+                      maxHeight: '90vh',
+                      overflow: 'auto'
+                    }}>
+                      <h3 style={{ marginTop: 0 }}>Edit Shift</h3>
+                      <div style={{ marginBottom: '1rem' }}>
+                        <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 'bold' }}>Date:</label>
+                        <input
+                          type="date"
+                          value={shiftForm.shift_date}
+                          onChange={(e) => setShiftForm({ ...shiftForm, shift_date: e.target.value })}
+                          style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', border: '1px solid #ddd' }}
+                        />
+                      </div>
+                      <div style={{ marginBottom: '1rem' }}>
+                        <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 'bold' }}>Start Time:</label>
+                        <input
+                          type="time"
+                          value={shiftForm.start_time}
+                          onChange={(e) => setShiftForm({ ...shiftForm, start_time: e.target.value })}
+                          style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', border: '1px solid #ddd' }}
+                        />
+                      </div>
+                      <div style={{ marginBottom: '1rem' }}>
+                        <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 'bold' }}>End Time:</label>
+                        <input
+                          type="time"
+                          value={shiftForm.end_time}
+                          onChange={(e) => setShiftForm({ ...shiftForm, end_time: e.target.value })}
+                          style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', border: '1px solid #ddd' }}
+                        />
+                      </div>
+                      <div style={{ marginBottom: '1rem' }}>
+                        <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 'bold' }}>Status:</label>
+                        <select
+                          value={shiftForm.shift_Status}
+                          onChange={(e) => setShiftForm({ ...shiftForm, shift_Status: e.target.value })}
+                          style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', border: '1px solid #ddd' }}
+                        >
+                          <option value="ACTIVE">ACTIVE</option>
+                          <option value="DEACTIVATED">DEACTIVATED</option>
+                        </select>
+                      </div>
+                      <div style={{ display: 'flex', gap: '1rem', justifyContent: 'flex-end' }}>
+                        <button
+                          onClick={() => {
+                            setShowShiftModal(false);
+                            setEditingShift(null);
+                          }}
+                          style={{
+                            padding: '0.5rem 1rem',
+                            backgroundColor: '#6c757d',
+                            color: 'white',
+                            border: 'none',
+                            borderRadius: '4px',
+                            cursor: 'pointer'
+                          }}
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          onClick={handleSaveShift}
+                          style={{
+                            padding: '0.5rem 1rem',
+                            backgroundColor: '#28a745',
+                            color: 'white',
+                            border: 'none',
+                            borderRadius: '4px',
+                            cursor: 'pointer'
+                          }}
+                        >
+                          Save Changes
+                        </button>
+                      </div>
+                    </div>
                   </div>
                 )}
               </div>
@@ -1389,65 +1778,141 @@ const AdminDashboard = () => {
                             <h4 style={{ color: '#2c3e50', marginBottom: '0.5rem' }}>Current Coverage Status</h4>
                             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem' }}>
                               <div style={{ padding: '1rem', backgroundColor: 'white', borderRadius: '6px', border: '1px solid #dee2e6' }}>
-                                <div style={{ fontSize: '0.875rem', color: '#6c757d' }}>Total Gap Hours</div>
-                                <div style={{ fontSize: '1.25rem', fontWeight: 'bold', color: '#dc3545' }}>
-                                  {reportData.coverage_analysis.total_gap_hours || 0} hours
+                                <div style={{ fontSize: '0.875rem', color: '#6c757d' }}>Total Coverage Gaps</div>
+                                <div style={{ fontSize: '1.5rem', fontWeight: 'bold', color: '#dc3545' }}>
+                                  {reportData.coverage_analysis.total_gaps || 0} gaps
+                                </div>
+                                <div style={{ fontSize: '0.75rem', color: '#6c757d', marginTop: '0.25rem' }}>
+                                  {reportData.coverage_analysis.total_gap_hours || 0} total hours
                                 </div>
                               </div>
                               <div style={{ padding: '1rem', backgroundColor: 'white', borderRadius: '6px', border: '1px solid #dee2e6' }}>
                                 <div style={{ fontSize: '0.875rem', color: '#6c757d' }}>Coverage Percentage</div>
-                                <div style={{ fontSize: '1.25rem', fontWeight: 'bold', color: reportData.coverage_analysis.current_coverage_percentage >= 80 ? '#28a745' : '#dc3545' }}>
+                                <div style={{ fontSize: '1.5rem', fontWeight: 'bold', color: reportData.coverage_analysis.current_coverage_percentage >= 80 ? '#28a745' : reportData.coverage_analysis.current_coverage_percentage >= 70 ? '#ffc107' : '#dc3545' }}>
                                   {reportData.coverage_analysis.current_coverage_percentage || 0}%
+                                </div>
+                                <div style={{ fontSize: '0.75rem', color: '#6c757d', marginTop: '0.25rem' }}>
+                                  {reportData.coverage_analysis.current_coverage_percentage < 70 ? 'Critical - Immediate action needed' : reportData.coverage_analysis.current_coverage_percentage < 80 ? 'Below target' : 'Adequate'}
                                 </div>
                               </div>
                               <div style={{ padding: '1rem', backgroundColor: 'white', borderRadius: '6px', border: '1px solid #dee2e6' }}>
                                 <div style={{ fontSize: '0.875rem', color: '#6c757d' }}>Uncovered Shifts</div>
-                                <div style={{ fontSize: '1.25rem', fontWeight: 'bold', color: '#ffc107' }}>
+                                <div style={{ fontSize: '1.5rem', fontWeight: 'bold', color: '#ffc107' }}>
                                   {reportData.coverage_analysis.uncovered_shifts || 0} shifts
                                 </div>
                               </div>
+                              {reportData.coverage_analysis.weekdays_with_gaps !== undefined && (
+                                <div style={{ padding: '1rem', backgroundColor: 'white', borderRadius: '6px', border: '1px solid #dee2e6' }}>
+                                  <div style={{ fontSize: '0.875rem', color: '#6c757d' }}>Days with Gaps</div>
+                                  <div style={{ fontSize: '1.5rem', fontWeight: 'bold', color: '#495057' }}>
+                                    {reportData.coverage_analysis.weekdays_with_gaps || 0} weekdays
+                                  </div>
+                                  {reportData.coverage_analysis.saturdays_with_gaps > 0 && (
+                                    <div style={{ fontSize: '0.75rem', color: '#6c757d', marginTop: '0.25rem' }}>
+                                      {reportData.coverage_analysis.saturdays_with_gaps} Saturdays
+                                    </div>
+                                  )}
+                                </div>
+                              )}
                             </div>
                           </div>
 
                           <div style={{ marginBottom: '1.5rem' }}>
-                            <h4 style={{ color: '#2c3e50', marginBottom: '0.5rem' }}>Recommended Hiring Plan</h4>
+                            <h4 style={{ color: '#2c3e50', marginBottom: '0.75rem' }}>Recommended Hiring Plan</h4>
                             {reportData.coverage_analysis.recommendations && reportData.coverage_analysis.recommendations.length > 0 ? (
-                              <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                                {reportData.coverage_analysis.recommendations.map((rec, idx) => (
-                                  <div key={idx} style={{ 
-                                    padding: '1rem',
-                                    backgroundColor: 'white',
-                                    borderRadius: '6px',
-                                    border: '1px solid #dee2e6',
-                                    boxShadow: '0 1px 3px rgba(0,0,0,0.1)'
-                                  }}>
-                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                                      <div>
-                                        <h5 style={{ color: '#004E97', marginBottom: '0.5rem' }}>{rec.schedule_type}</h5>
-                                        <p style={{ fontSize: '0.9rem', color: '#495057' }}>{rec.description}</p>
+                              <>
+                                <div style={{ 
+                                  padding: '0.75rem', 
+                                  backgroundColor: '#fff3cd', 
+                                  border: '1px solid #ffc107',
+                                  borderRadius: '4px',
+                                  marginBottom: '1rem',
+                                  fontSize: '0.9rem',
+                                  color: '#856404'
+                                }}>
+                                  <strong>Action Required:</strong> Hire {reportData.coverage_analysis.recommendations[0].count} new student assistant{reportData.coverage_analysis.recommendations[0].count !== 1 ? 's' : ''} with schedule type <strong>{reportData.coverage_analysis.recommendations[0].schedule_type}</strong> to cover {reportData.coverage_analysis.recommendations[0].coverage_potential}% of gaps.
+                                </div>
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                                  {reportData.coverage_analysis.recommendations.map((rec, idx) => (
+                                    <div key={idx} style={{ 
+                                      padding: '1.25rem',
+                                      backgroundColor: idx === 0 ? '#e3f2fd' : 'white',
+                                      borderRadius: '6px',
+                                      border: idx === 0 ? '2px solid #2196f3' : '1px solid #dee2e6',
+                                      boxShadow: idx === 0 ? '0 2px 8px rgba(33, 150, 243, 0.2)' : '0 1px 3px rgba(0,0,0,0.1)'
+                                    }}>
+                                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.75rem' }}>
+                                        <div style={{ flex: 1 }}>
+                                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.5rem' }}>
+                                            <h5 style={{ color: '#004E97', margin: 0, fontSize: '1.1rem' }}>
+                                              {rec.schedule_type === 'WEEKDAY' ? 'WEEKDAY (4 hours/day)' :
+                                               rec.schedule_type === 'WEEKDAY_6_HOURS' ? 'WEEKDAY_6_HOURS (6 hours/day)' :
+                                               'TWO_DAYS_SATURDAY (2 weekdays + 2 Saturdays)'}
+                                            </h5>
+                                            {idx === 0 && (
+                                              <span style={{ 
+                                                backgroundColor: '#4caf50',
+                                                color: 'white',
+                                                padding: '0.25rem 0.5rem',
+                                                borderRadius: '4px',
+                                                fontSize: '0.75rem',
+                                                fontWeight: 'bold'
+                                              }}>
+                                                RECOMMENDED
+                                              </span>
+                                            )}
+                                          </div>
+                                          <p style={{ fontSize: '0.9rem', color: '#495057', margin: 0 }}>
+                                            {rec.description}
+                                          </p>
+                                        </div>
+                                        <div style={{ 
+                                          backgroundColor: idx === 0 ? '#2196f3' : '#e3f2fd',
+                                          padding: '0.75rem 1.25rem',
+                                          borderRadius: '6px',
+                                          color: idx === 0 ? 'white' : '#0d47a1',
+                                          fontWeight: 'bold',
+                                          textAlign: 'center',
+                                          minWidth: '140px'
+                                        }}>
+                                          <div style={{ fontSize: '0.75rem', opacity: 0.9 }}>Hire</div>
+                                          <div style={{ fontSize: '1.25rem' }}>{rec.count} Assistant{rec.count !== 1 ? 's' : ''}</div>
+                                          <div style={{ fontSize: '0.75rem', opacity: 0.9, marginTop: '0.25rem' }}>
+                                            Assign: {rec.schedule_type}
+                                          </div>
+                                        </div>
                                       </div>
                                       <div style={{ 
-                                        backgroundColor: '#e3f2fd',
-                                        padding: '0.5rem 1rem',
-                                        borderRadius: '4px',
-                                        color: '#0d47a1'
+                                        display: 'flex',
+                                        flexWrap: 'wrap',
+                                        gap: '1rem',
+                                        fontSize: '0.875rem',
+                                        paddingTop: '0.75rem',
+                                        borderTop: '1px solid #e9ecef'
                                       }}>
-                                        Hire {rec.count} Assistant{rec.count !== 1 ? 's' : ''}
+                                        <span style={{ color: '#28a745', fontWeight: '500' }}>
+                                          ✓ {rec.coverage_potential}% coverage potential
+                                        </span>
+                                        {rec.hours_per_day && (
+                                          <span style={{ color: '#6c757d' }}>
+                                            • {rec.hours_per_day} hours/day
+                                          </span>
+                                        )}
+                                        {rec.weekday_hours && rec.saturday_hours && (
+                                          <span style={{ color: '#6c757d' }}>
+                                            • {rec.weekday_hours}h weekdays, {rec.saturday_hours}h Saturdays
+                                          </span>
+                                        )}
+                                        {rec.cost_effective && (
+                                          <span style={{ color: '#28a745', fontWeight: '500' }}>
+                                            • Most cost-effective option
+                                          </span>
+                                        )}
                                       </div>
                                     </div>
-                                    <div style={{ 
-                                      marginTop: '0.75rem',
-                                      display: 'flex',
-                                      gap: '1rem',
-                                      fontSize: '0.875rem'
-                                    }}>
-                                      <span style={{ color: '#28a745' }}>✓ {rec.coverage_potential}% coverage potential</span>
-                                      <span style={{ color: '#6c757d' }}>• {rec.hours_per_week} hours/week</span>
-                                      {rec.cost_effective && <span style={{ color: '#28a745' }}>• Most cost-effective</span>}
-                                    </div>
-                                  </div>
-                                ))}
-                              </div>
+                                  ))}
+                                </div>
+                              </>
                             ) : (
                               <div style={{ padding: '1rem', backgroundColor: '#d4edda', color: '#155724', borderRadius: '4px' }}>
                                 Current staffing levels are adequate. No additional hires needed at this time.
@@ -1455,32 +1920,75 @@ const AdminDashboard = () => {
                             )}
                           </div>
 
-                          {reportData.coverage_analysis.optimization_tips && (
-                            <div>
-                              <h4 style={{ color: '#2c3e50', marginBottom: '0.5rem' }}>Optimization Tips</h4>
-                              <ul style={{ 
-                                listStyle: 'none',
-                                padding: 0,
-                                display: 'grid',
-                                gap: '0.5rem'
-                              }}>
-                                {reportData.coverage_analysis.optimization_tips.map((tip, idx) => (
-                                  <li key={idx} style={{
-                                    padding: '0.75rem',
-                                    backgroundColor: 'white',
-                                    borderRadius: '4px',
-                                    border: '1px solid #dee2e6',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    gap: '0.5rem'
-                                  }}>
-                                    <span style={{ color: '#004E97' }}>•</span>
-                                    {tip}
-                                  </li>
-                                ))}
-                              </ul>
-                            </div>
-                          )}
+                          <div>
+                            <h4 style={{ color: '#2c3e50', marginBottom: '0.5rem' }}>Optimization Tips</h4>
+                            <ul style={{ 
+                              listStyle: 'none',
+                              padding: 0,
+                              display: 'grid',
+                              gap: '0.5rem'
+                            }}>
+                              {reportData.coverage_analysis.current_coverage_percentage < 70 && (
+                                <li style={{
+                                  padding: '0.75rem',
+                                  backgroundColor: '#f8d7da',
+                                  borderRadius: '4px',
+                                  border: '1px solid #f5c6cb',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  gap: '0.5rem',
+                                  color: '#721c24'
+                                }}>
+                                  <span style={{ fontWeight: 'bold' }}>⚠️ Critical:</span>
+                                  Coverage below 70% - Immediate hiring recommended. {reportData.coverage_analysis.total_gaps || 0} coverage gaps detected requiring {reportData.coverage_analysis.recommendations?.[0]?.count || 0} new student assistant{reportData.coverage_analysis.recommendations?.[0]?.count !== 1 ? 's' : ''} with schedule type <strong>{reportData.coverage_analysis.recommendations?.[0]?.schedule_type || 'WEEKDAY'}</strong>.
+                                </li>
+                              )}
+                              {reportData.coverage_analysis.weekdays_with_gaps > 5 && (
+                                <li style={{
+                                  padding: '0.75rem',
+                                  backgroundColor: '#fff3cd',
+                                  borderRadius: '4px',
+                                  border: '1px solid #ffc107',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  gap: '0.5rem',
+                                  color: '#856404'
+                                }}>
+                                  <span style={{ fontWeight: 'bold' }}>📅 Multiple gaps detected:</span>
+                                  {reportData.coverage_analysis.weekdays_with_gaps} weekdays have coverage gaps. Consider adjusting shift patterns or hiring additional staff with schedule type <strong>{reportData.coverage_analysis.recommendations?.[0]?.schedule_type || 'WEEKDAY'}</strong>.
+                                </li>
+                              )}
+                              {reportData.coverage_analysis.total_gaps > 0 && reportData.coverage_analysis.recommendations && reportData.coverage_analysis.recommendations.length > 0 && (
+                                <li style={{
+                                  padding: '0.75rem',
+                                  backgroundColor: '#d1ecf1',
+                                  borderRadius: '4px',
+                                  border: '1px solid #bee5eb',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  gap: '0.5rem',
+                                  color: '#0c5460'
+                                }}>
+                                  <span style={{ fontWeight: 'bold' }}>💡 Hiring Recommendation:</span>
+                                  To cover {reportData.coverage_analysis.total_gaps} gaps ({reportData.coverage_analysis.total_gap_hours} hours), hire <strong>{reportData.coverage_analysis.recommendations[0].count}</strong> student assistant{reportData.coverage_analysis.recommendations[0].count !== 1 ? 's' : ''} and assign them schedule type <strong>{reportData.coverage_analysis.recommendations[0].schedule_type}</strong>. This will provide {reportData.coverage_analysis.recommendations[0].coverage_potential}% coverage.
+                                </li>
+                              )}
+                              {reportData.coverage_analysis.optimization_tips && reportData.coverage_analysis.optimization_tips.map((tip, idx) => (
+                                <li key={idx} style={{
+                                  padding: '0.75rem',
+                                  backgroundColor: 'white',
+                                  borderRadius: '4px',
+                                  border: '1px solid #dee2e6',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  gap: '0.5rem'
+                                }}>
+                                  <span style={{ color: '#004E97' }}>•</span>
+                                  {tip}
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
                         </>
                       ) : null}
                     </div>

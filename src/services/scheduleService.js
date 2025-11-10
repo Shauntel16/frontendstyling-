@@ -30,5 +30,27 @@ export const scheduleService = {
     });
     return response.data;
   },
+
+  detectClashes: async (location_id, month, year) => {
+    const params = { month, year };
+    if (location_id) params.location_id = location_id;
+    const response = await api.get('/schedules/clashes', { params });
+    return response.data;
+  },
+
+  deleteSchedule: async (schedule_id) => {
+    const response = await api.delete(`/schedules/${schedule_id}`);
+    return response.data;
+  },
+
+  regenerateWithAI: async (studAssi_id, month, year, location_id) => {
+    const response = await api.post('/schedules/regenerate-ai', {
+      studAssi_id,
+      month,
+      year,
+      location_id,
+    });
+    return response.data;
+  },
 };
 
